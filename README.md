@@ -4,13 +4,30 @@ Viral Factory is an open-source-oriented project for creating short-form videos 
 
 ## Project status
 
-**Stage: foundation / architecture.** This repository currently contains the project plan and integration boundaries. It does not yet contain a working video-generation engine, model weights, a deployed service, or a tested mobile application.
+**Stage: foundation + upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
+
+The submodule link is in place, but the engine has **not** yet been installed or executed in this project. Model weights are not included; they must be downloaded separately from the official model host. There is not yet a deployed generation service or tested mobile application.
+
+## Get the source
+
+Clone this repository and initialize the engine submodule:
+
+```bash
+git clone --recurse-submodules https://github.com/H2heros/Viral-Factory.git
+cd Viral-Factory
+```
+
+If you already cloned without submodules:
+
+```bash
+git submodule update --init --recursive
+```
 
 ## Direction
 
 - Keep the creative assistant, workflow orchestration, generation engine, and export pipeline as separate components.
-- Evaluate existing upstream engines before integrating them. The initial candidate is [LongCat-Video](https://github.com/meituan-longcat/LongCat-Video).
-- Do not copy upstream source blindly. Preserve upstream attribution, inspect the exact code and model-weight licenses, and pin a reviewed version before integration.
+- Use the official upstream engine as a dependency; do not rewrite or silently modify its source.
+- Keep upstream attribution and review code, model-weight, and dependency licenses separately.
 - Never promise unlimited free generation until compute capacity, operating costs, abuse controls, and queue behaviour have been measured.
 - Prefer a local or volunteer-worker prototype for early experiments; workers must be opt-in, transparent, and revocable.
 
@@ -18,7 +35,7 @@ Viral Factory is an open-source-oriented project for creating short-form videos 
 
 1. **Creative planner** — turns a user's idea into a structured brief, scenes, prompts, and shot plan.
 2. **Workflow API** — validates requests, tracks jobs, and coordinates stages.
-3. **Generation adapter** — a replaceable interface to a selected video engine.
+3. **Generation adapter** — a replaceable interface to LongCat-Video or another reviewed engine.
 4. **Worker runtime** — runs generation on explicitly available hardware.
 5. **Assembler/exporter** — combines generated assets and produces a final video.
 6. **Client application** — submits ideas, displays progress, and previews results.
@@ -29,6 +46,8 @@ See [the architecture notes](docs/architecture.md) and [the engine integration p
 
 Build a small, measurable proof of concept: one short video request, one compatible worker, one generation backend, job status reporting, and a downloadable result. Record hardware, model revision, license checks, latency, failures, and actual cost per successful output.
 
-## License and third-party components
+## Third-party components and licenses
 
-No project-wide license is declared yet. Third-party projects retain their own licenses. Review each repository's code license, model-weight terms, dependencies, and commercial-use restrictions independently before distribution or commercial use.
+LongCat-Video's upstream repository includes an MIT license (copyright Meituan, 2025). Its model card also states that the model weights are released under MIT. Preserve the upstream license and copyright notice when redistributing covered code or weights. Review the current upstream notices and all third-party dependency licenses before shipping.
+
+The Viral Factory project itself does not yet declare a project-wide license. Third-party projects retain their own licenses.
