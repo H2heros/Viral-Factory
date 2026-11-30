@@ -135,6 +135,7 @@ def test_studio_home_is_served():
     assert response.status_code == 200
     assert "LOCAL CREATION STUDIO" in response.text
     assert "/assets/studio.js" in response.text
+    assert "/assets/ltx.js" in response.text
 
 
 def test_worker_uploads_mp4_and_client_can_download(monkeypatch, tmp_path):
