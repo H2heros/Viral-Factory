@@ -35,7 +35,7 @@ jobs:
           for attempt in 1 2 3; do
             echo "NDK installation attempt $attempt/3"
             rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
-            if yes | sdkmanager --install "ndk;28.2.13676358"; then
+            if sdkmanager --install "ndk;28.2.13676358"; then
               test -f "$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake"
               exit 0
             fi
