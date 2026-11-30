@@ -1,40 +1,44 @@
 # Viral Factory
 
-A local-first prototype for creating short-form videos with an opt-in GPU worker.
+A local-first short-video studio with two generation paths: a browser-based public LTX-2.5 GPU demo and an opt-in LongCat GPU worker.
 
 ## Current stage
-The repository contains:
-- A responsive, installable local PWA studio served by FastAPI.
-- SQLite-backed job queue and lease-authenticated worker protocol.
-- A continuous local GPU worker that runs a fixed LongCat adapter, validates and uploads MP4 results.
-- The official Meituan LongCat-Video source linked as a Git submodule.
 
-**Important:** this is still a private test prototype. No public deployment has been performed. LongCat has not yet been executed on a compatible GPU with official model weights, so a successful real video generation is not yet demonstrated. The first inference target is 480p.
+- Responsive installable PWA studio and Capacitor Android client.
+- **LTX-2.5 public browser adapter:** calls the official Lightricks Hugging Face Space through its public Gradio API. No local GPU, Hugging Face account, API token, or payment setup is required to attempt a generation.
+- **LongCat local worker:** official Meituan LongCat-Video source is linked as a Git submodule; the fixed inference adapter targets one or more local NVIDIA GPUs.
+- SQLite-backed job queue, lease-authenticated worker protocol, recent job history, and queued-job cancellation for the LongCat path.
+- Creative prompt planner via optional local Ollama; optional local Piper voiceover and operator-supplied licensed music on the LongCat path.
 
-## Free hosted engine experiment
-We have documented LTX-2.5 as a candidate public hosted engine that may be callable anonymously, without a provider account or API token. This is only an evaluation path: anonymous ZeroGPU quota is very limited, and the integration is not yet implemented or generation-ready. See [the LTX-2.5 evaluation and acceptance tests](docs/ltx25-anonymous-evaluation.md).
+## Important limits — read before generating
+
+The LTX-2.5 route sends the prompt directly to a third-party public Hugging Face Space operated by Lightricks. Do not send private or confidential content. The public queue can be busy or unavailable. Anonymous ZeroGPU visitors have 2 GPU minutes per day, and the LTX Space requests an xlarge GPU, which consumes quota at 2×. A short request may use most or all of the anonymous daily allowance; successful generation from this app is not yet demonstrated.
+
+The LTX Space currently exposes 1–5 second output; Viral Factory limits the anonymous mode to 3 seconds and 512×896 portrait (or corresponding landscape/square dimensions) to stay within the smallest practical quota request. This is a conservative attempt, not a guarantee of availability or output.
+
+LongCat remains the higher-duration local path (3–9 seconds, 480p target), but it requires a compatible NVIDIA BF16 GPU and separately downloaded official checkpoints. It has not yet been executed successfully in this environment.
+
+No paid fallback, automatic billing, public deployment, or unlimited-generation promise is configured.
 
 ## Clone
-```bash
+
+Clone the repository with its LongCat submodule:
 git clone --recurse-submodules https://github.com/H2heros/Viral-Factory.git
-cd Viral-Factory
-```
 
 ## Run the local studio
-```bash
-cd backend
+
+Install the backend requirements and start FastAPI from the backend directory:
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-Open http://127.0.0.1:8000.
+
+Open http://127.0.0.1:8000. Select LTX-2.5 to attempt a public hosted generation directly from the browser, or select LongCat and configure the local API/worker connection.
 
 ## Tests
-```bash
-cd backend
-python -m pytest -q
-```
 
-## Project boundaries
-The app remains private and local-first. The project does not promise unlimited free generation: volunteer GPU availability, queue delays, bandwidth, storage, electricity, moderation, security, and support have real constraints. No paid fallback or automatic billing is configured.
+Run python -m pytest -q from the backend directory. GitHub Actions also syntax-checks both browser scripts and builds an Android debug APK.
+
+## Licensing and attribution
+
+See THIRD_PARTY_NOTICES.md. The public LTX route uses Lightricks' hosted Space and its model terms; the LongCat route uses the pinned official Meituan source. Check the applicable model license before commercial use.
