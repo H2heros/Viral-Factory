@@ -36,19 +36,23 @@ async function refreshLocalStatus(){
 }
 if($("engine")){
   let savedRatio=null;
+  let savedDuration=null;
   const updateEnginePanel=()=>{
     const local=$("engine").value==="wan-local";
     $("local-engine-panel")?.classList.toggle("hidden",!local);
     $("server-config")?.classList.toggle("hidden",local);
     if(local&&savedRatio===null){savedRatio=$("ratio").value;$("ratio").value="16:9";}
     else if(!local&&savedRatio!==null){$("ratio").value=savedRatio;savedRatio=null;}
+    if(local&&savedDuration===null){savedDuration=$("duration").value;if(!["3","5","10"].includes(savedDuration))$("duration").value="3";}
+    else if(!local&&savedDuration!==null){$("duration").value=savedDuration==="10"?"3":savedDuration;savedDuration=null;}
+    [...$("duration").options].forEach(option=>{option.disabled=local?!["3","5","10"].includes(option.value):option.value==="10";option.hidden=option.disabled;});
     $("engine-note").textContent=local
       ?"Mode local : après installation des modèles, le prompt et le rendu restent sur ce téléphone. Aucun compte, abonnement, crédit ou serveur GPU n’est utilisé. Le premier test est volontairement court."
       :($("engine").value==="ltx25"
         ?"Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées."
         :"LongCat nécessite un worker GPU personnel compatible.");
     $("quality-label").textContent=local?"Test local · 416×240 · 16:9":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
-    $("duration").disabled=local;
+    $("duration").disabled=false;
     $("ratio").disabled=local;
     $("generate").disabled=local?$("generate").disabled:false;
     $("voiceover-wrap").classList.toggle("hidden",local);
