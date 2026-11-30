@@ -153,7 +153,7 @@ def test_worker_uploads_mp4_and_client_can_download(monkeypatch, tmp_path):
         json={"worker_id": "worker-upload"},
         headers=headers,
     ).json()["job"]
-    fake_mp4 = b"\\x00\\x00\\x00\\x18ftypisom\\x00\\x00\\x02\\x00"
+    fake_mp4 = bytes([0, 0, 0, 24]) + b"ftypisom" + bytes([0, 0, 2, 0])
     uploaded = client.post(
         f"/internal/worker/{job_id}/artifact",
         headers=headers,
