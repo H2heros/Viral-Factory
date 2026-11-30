@@ -84,7 +84,11 @@ def test_worker_api_requires_configuration(monkeypatch):
     assert response.status_code == 503
 
 
-def test_worker_api_claim_and_complete(monkeypatch):
+def test_worker_api_claim_and_complete(monkeypatch, tmp_path):
+    import app.main as main_module
+    monkeypatch.setattr(
+        main_module, "job_store", JobStore(str(tmp_path / "worker-api.sqlite3"))
+    )
     monkeypatch.setenv("VIRAL_FACTORY_WORKER_KEY", "test-worker-secret")
     created = client.post("/v1/jobs", json={
         "prompt": "A paper lantern floats over a quiet lake at night"
