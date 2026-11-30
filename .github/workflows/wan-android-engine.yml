@@ -27,7 +27,24 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.31.6"
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 cmake;3.31.6"
+      - name: Install Android NDK with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "NDK installation attempt $attempt/3"
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+            if yes | sdkmanager --install "ndk;28.2.13676358"; then
+              test -f "$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake"
+              exit 0
+            fi
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "NDK installation failed after three attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
       - name: Install host Vulkan headers and shader tools
         run: |
           sudo apt-get update
