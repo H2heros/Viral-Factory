@@ -18,9 +18,9 @@
     <section class="intro">
       <div class="eyebrow">YOUR IDEA. YOUR VIDEO.</div>
       <h1>Donne vie à<br><span>tes idées.</span></h1>
-      <p>Décris ta vidéo. Prépare ton format. Lance la génération sur ton propre worker GPU.</p>
+      <p>Imagine ton clip, choisis ton moteur et récupère un vrai fichier vidéo, sans abonnement à Viral Factory.</p>
     </section>
-    <section class="server-config panel">
+    <section id="server-config" class="server-config panel">
       <div><b>Connexion au moteur local</b><span>Pour l'application Android, indique l'adresse IP du PC qui héberge le worker.</span></div>
       <input id="server-url" type="url" inputmode="url" placeholder="http://192.168.1.20:8000" aria-label="Adresse du serveur Viral Factory">
       <input id="server-key" type="password" autocomplete="off" placeholder="Clé API locale (si activée)" aria-label="Clé API locale">
@@ -34,16 +34,20 @@
         <div class="prompt-foot"><span>Sois précis sur le sujet, l'action et l'ambiance.</span><span id="count">0 / 4000</span></div>
         <button id="plan-prompt" class="secondary">✦ Optimiser avec l'IA créative locale</button>
         <div id="plan-result" class="plan-result hidden"></div>
+<div class="controls">
+          <div class="control engine-control"><label for="engine">Moteur vidéo</label><select id="engine"><option value="ltx25" selected>LTX-2.5 · GPU public gratuit</option><option value="longcat">LongCat · GPU personnel</option></select></div>
+          <div class="control"><label for="duration">Durée</label><select id="duration"><option value="3">3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option><option value="6" selected>6 secondes</option><option value="7">7 secondes</option><option value="8">8 secondes</option><option value="9">9 secondes</option></select></div>
+          <div class="control"><label for="ratio">Format</label><select id="ratio"><option value="9:16">Vertical · 9:16</option><option value="16:9">Paysage · 16:9</option><option value="1:1">Carré · 1:1</option></select></div>
+          <div class="control"><label>Qualité</label><div id="quality-label" class="fixed-value">HD · LTX-2.5</div></div>
+        </div>
+        <p id="engine-note" class="engine-note">Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées.</p>
+        <div id="voiceover-wrap">
         <label for="voiceover">Voix off (facultatif)</label>
         <textarea id="voiceover" maxlength="1000" class="voiceover" placeholder="Texte parlé dans la vidéo…"></textarea>
         <p class="fineprint">Synthèse vocale locale avec Piper si un modèle vocal est installé sur le worker.</p>
-        <div class="controls">
-          <div class="control"><label for="duration">Durée</label><select id="duration"><option value="3">3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option><option value="6" selected>6 secondes</option><option value="7">7 secondes</option><option value="8">8 secondes</option><option value="9">9 secondes</option></select></div>
-          <div class="control"><label for="ratio">Format</label><select id="ratio"><option value="9:16">Vertical · 9:16</option><option value="16:9">Paysage · 16:9</option><option value="1:1">Carré · 1:1</option></select></div>
-          <div class="control"><label>Qualité</label><div class="fixed-value">480p · LongCat</div></div>
         </div>
         <button id="generate" class="primary"><span>Créer ma vidéo</span><span class="arrow">↗</span></button>
-        <p class="fineprint">Prototype local · génération uniquement si un worker GPU compatible est démarré.</p>
+        <p class="fineprint">LTX-2.5 : durée limitée à 5 s sur le Space public. LongCat : jusqu’à 9 s, avec un worker GPU compatible.</p>
       </div>
       <aside class="preview panel">
         <div class="panel-head"><div><span class="step">02</span><h2>Ton résultat</h2></div><span class="tag" id="job-state">EN ATTENTE</span></div>
@@ -62,7 +66,7 @@
     </section>
     <section class="bottom-grid">
       <div class="tip"><span>✧</span><div><b>Un bon prompt fait la différence</b><p>Décris le sujet, son mouvement, le décor, la lumière et le style de caméra.</p></div></div>
-      <div class="tip"><span>⌘</span><div><b>Calcul sur ton matériel</b><p>Le worker utilise un GPU volontaire. Aucun GPU distant payant n'est appelé par ce studio.</p></div></div>
+      <div class="tip"><span>⌘</span><div><b>Deux moteurs, deux usages</b><p>LTX-2.5 utilise une file GPU publique gratuite mais limitée. LongCat fonctionne sur un GPU que tu contrôles.</p></div></div>
     </section>
     <footer><span>VIRAL FACTORY · EXPERIMENTAL BUILD</span><span>Pas de génération fictive : chaque résultat doit provenir d'un vrai rendu.</span></footer>
   </main>
