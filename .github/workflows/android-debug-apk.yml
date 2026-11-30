@@ -92,9 +92,23 @@ jobs:
           source = path.read_text(encoding="utf-8")
           source = source.replace(
               "<application",
-              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application android:extractNativeLibs="true" android:usesCleartextTraffic="true"',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n'
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n'
+              '<application android:extractNativeLibs="true" android:usesCleartextTraffic="true"',
               1,
           )
+          service = '''
+              <service
+                  android:name="com.viralfactory.studio.ViralFactoryGenerationService"
+                  android:exported="false"
+                  android:foregroundServiceType="specialUse">
+                  <property
+                      android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                      android:value="On-device AI video generation requested by the user" />
+              </service>
+          '''
+          source = source.replace("</application>", service + "\\n</application>", 1)
           path.write_text(source, encoding="utf-8")
           PY
       - name: Sync web studio into Android app
