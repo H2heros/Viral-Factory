@@ -350,7 +350,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 notifyListeners("localGenerationState", json("running", false));
             }
         });
-        call.resolve(json("started", true).put("width", 416).put("height", 240).put("fps", 8).put("frames", 17));
+        call.resolve(json("started", true).put("width", 416).put("height", 240).put("fps", 8).put("frames", 25));
     }
 
     @PluginMethod
