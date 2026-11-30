@@ -38,6 +38,7 @@ if($("engine")){
   const updateEnginePanel=()=>{
     const local=$("engine").value==="wan-local";
     $("local-engine-panel")?.classList.toggle("hidden",!local);
+    $("server-config")?.classList.toggle("hidden",local);
     $("engine-note").textContent=local
       ?"Mode local : après installation des modèles, le prompt et le rendu restent sur ce téléphone. Aucun compte, abonnement, crédit ou serveur GPU n’est utilisé. Le premier test est volontairement court."
       :($("engine").value==="ltx25"
