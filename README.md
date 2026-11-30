@@ -1,12 +1,14 @@
 # Viral Factory
 
-A local-first short-video studio with two generation paths: a browser-based public LTX-2.5 GPU demo and an opt-in LongCat GPU worker.
+A local-first short-video studio with a public LTX-2.5 demo, a LongCat GPU-worker path, and an experimental Android-native video engine track.
 
 ## Current stage
 
 - Responsive installable PWA studio and Capacitor Android client.
 - **LTX-2.5 public browser adapter:** calls the official Lightricks Hugging Face Space through its public Gradio API. No local GPU, Hugging Face account, API token, or payment setup is required to attempt a generation.
 - **LongCat local worker:** official Meituan LongCat-Video source is linked as a Git submodule; the fixed inference adapter targets one or more local NVIDIA GPUs.
+- **Android device diagnostics:** a native Capacitor plugin probes the real Vulkan physical device, GPU driver/API, compute queues, memory, storage, and thermal state. This is diagnostic only; it does not yet generate video locally.
+- **Wan2.1 mobile engine:** pinned `stable-diffusion.cpp` Android/Vulkan source and a checksum-locked 4.725 GB model pack are prepared for an offline device test. The engine is not yet built into the APK or validated on the Xiaomi 15T Pro.
 - SQLite-backed job queue, lease-authenticated worker protocol, recent job history, and queued-job cancellation for the LongCat path.
 - Creative prompt planner via optional local Ollama; optional local Piper voiceover and operator-supplied licensed music on the LongCat path.
 
@@ -38,7 +40,7 @@ Open http://127.0.0.1:8000. Select LTX-2.5 to attempt a public hosted generation
 
 ## On-device generation roadmap
 
-See [docs/on-device-video-generation.md](docs/on-device-video-generation.md) for the Android-native, offline video-generation evaluation. The first target is a Vulkan-based Wan2.1 1.3B runtime; it is not yet integrated or validated on the Xiaomi 15T Pro. No local unlimited-generation claim is made until real-device tests pass.
+See [docs/on-device-video-generation.md](docs/on-device-video-generation.md) and [engine/wan/README.md](engine/wan/README.md) for the Android-native evaluation. The app now contains a real Vulkan hardware probe; the Wan2.1 runtime and weights are pinned but not yet packaged or tested on the Xiaomi 15T Pro. No local unlimited-generation claim is made until real-device tests pass.
 
 ## Tests
 
