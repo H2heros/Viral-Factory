@@ -14,7 +14,7 @@ A local-first short-video studio with a public LTX-2.5 demo, a LongCat GPU-worke
 
 ## Important limits — read before generating
 
-The LTX-2.5 route sends the prompt directly to a third-party public Hugging Face Space operated by Lightricks. Do not send private or confidential content. The public queue can be busy or unavailable. Anonymous ZeroGPU visitors have 2 GPU minutes per day, and the LTX Space requests an xlarge GPU, which consumes quota at 2×. A short request may use most or all of the anonymous daily allowance; successful generation from this app is not yet demonstrated.
+The LTX-2.5 route sends the prompt directly to a third-party public Hugging Face Space operated by Lightricks. Do not send private or confidential content. The public queue can be busy or unavailable. Anonymous ZeroGPU visitors have 2 GPU minutes per day, and the LTX Space requests an xlarge GPU, which consumes quota at 2×. A short request may use most or all of the anonymous daily allowance. A first successful short generation has been confirmed from the Android app, but future availability is not guaranteed.
 
 The LTX Space currently exposes 1–5 second output; Viral Factory limits the anonymous mode to 3 seconds and 512×896 portrait (or corresponding landscape/square dimensions) to stay within the smallest practical quota request. This is a conservative attempt, not a guarantee of availability or output.
 
