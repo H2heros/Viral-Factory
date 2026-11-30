@@ -334,7 +334,7 @@ def test_audio_finalizer_runs_local_piper_and_ffmpeg(monkeypatch, tmp_path):
         if "-m" in command and "piper" in command:
             Path(command[command.index("-f") + 1]).write_bytes(b"RIFFvoice")
         else:
-            Path(command[-1]).write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom")
+            Path(command[-1]).write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom" + bytes(8))
         return None
 
     monkeypatch.setattr(gpu_worker.subprocess, "run", fake_run)
