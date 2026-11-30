@@ -81,16 +81,19 @@ def main() -> int:
         )
     if not torch.cuda.is_bf16_supported():
         raise SystemExit("The selected GPU does not support BF16 required by this checkpoint.")
+    if "RANK" not in os.environ or "WORLD_SIZE" not in os.environ:
+        raise SystemExit("Launch with torchrun --standalone and the configured GPU count.")
+    rank = int(os.environ["RANK"])
+    local_rank = rank % gpu_count
+    torch.cuda.set_device(local_rank)
+
     initialized_here = False
     if not dist.is_initialized():
-        if "RANK" not in os.environ or "WORLD_SIZE" not in os.environ:
-            raise SystemExit("Launch with torchrun --standalone --nproc_per_node=1.")
         dist.init_process_group(backend="nccl", timeout=datetime.timedelta(hours=3))
         initialized_here = True
     try:
-        rank = int(os.environ["RANK"])
-        local_rank = rank % torch.cuda.device_count()
-        torch.cuda.set_device(local_rank)
+        if dist.get_world_size() != args.context_parallel_size:
+            raise SystemExit("torchrun process count must match --context-parallel-size.")
         init_context_parallel(
             context_parallel_size=args.context_parallel_size,
             global_rank=dist.get_rank(), world_size=dist.get_world_size(),
