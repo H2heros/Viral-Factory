@@ -4,7 +4,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -122,6 +122,12 @@ async def creative_plan(payload: IdeaRequest) -> CreativePlan:
           dependencies=[Depends(check_api_key)])
 def create_job(payload: JobCreate) -> JobView:
     return JobView(**job_store.create(payload))
+
+
+@app.get("/v1/jobs", response_model=list[JobView],
+         dependencies=[Depends(check_api_key)])
+def list_jobs(limit: int = Query(default=20, ge=1, le=50)) -> list[JobView]:
+    return [JobView(**job) for job in job_store.recent(limit)]
 
 
 @app.get("/v1/jobs/{job_id}", response_model=JobView,
