@@ -4,9 +4,9 @@ Viral Factory is an open-source-oriented project for creating short-form videos 
 
 ## Project status
 
-**Stage: foundation + upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
+**Stage: backend API prototype + upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
 
-The submodule link is in place, but the engine has **not** yet been installed or executed in this project. Model weights are not included; they must be downloaded separately from the official model host. There is not yet a deployed generation service or tested mobile application.
+The submodule link is in place. A first FastAPI backend now validates and queues video jobs, exposes job status/cancellation, and has automated API tests. It deliberately does not claim generation is available. The engine has **not** yet been installed or executed in this project. Model weights are not included; they must be downloaded separately from the official model host. There is not yet a deployed generation service or tested mobile application.
 
 ## Get the source
 
@@ -40,7 +40,7 @@ git submodule update --init --recursive
 5. **Assembler/exporter** — combines generated assets and produces a final video.
 6. **Client application** — submits ideas, displays progress, and previews results.
 
-See [the architecture notes](docs/architecture.md) and [the engine integration policy](engine/README.md).
+See [the backend API prototype](backend/README.md), [the architecture notes](docs/architecture.md), and [the engine integration policy](engine/README.md).
 
 ## First milestone
 
