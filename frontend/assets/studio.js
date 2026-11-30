@@ -11,3 +11,18 @@ $("generate").addEventListener("click",async()=>{const prompt=$("prompt").value.
 checkHealth();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) { navigator.serviceWorker.register("/sw.js").catch(()=>{}); }
+
+$("plan-prompt").addEventListener("click",async()=>{
+  const idea=$("prompt").value.trim();
+  $("error").classList.add("hidden");
+  if(idea.length<8){showError("Écris d'abord ton idée pour que l'IA puisse la travailler.");return;}
+  const button=$("plan-prompt");button.disabled=true;button.textContent="L'IA locale prépare ton scénario…";
+  try{
+    const plan=await api("/v1/creative/plan",{method:"POST",body:JSON.stringify({idea,duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value})});
+    $("prompt").value=plan.enhanced_prompt;$("count").textContent=plan.enhanced_prompt.length+" / 4000";
+    const scenes=plan.storyboard.map(scene=>"<li><b>"+scene.timecode+"</b> — "+scene.visual+" <i>"+scene.action+"</i></li>").join("");
+    $("plan-result").innerHTML="<strong>"+plan.title+"</strong><div>"+plan.visual_style+" · "+plan.lighting+"</div><ol>"+scenes+"</ol>";
+    $("plan-result").classList.remove("hidden");
+  }catch(e){showError(e.message+" Vérifie qu'Ollama est lancé sur cette machine.");}
+  finally{button.disabled=false;button.textContent="✦ Optimiser avec l'IA créative locale";}
+});

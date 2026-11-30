@@ -233,3 +233,40 @@ def test_worker_lease_expiry_has_three_attempt_limit(tmp_path, monkeypatch):
     failed = store.get(job["id"])
     assert failed["status"].value == "failed"
     assert failed["error"] == "Worker lease expired three times."
+
+
+def test_creative_planner_returns_structured_plan(monkeypatch):
+    import app.main as main_module
+    async def fake_plan(payload):
+        return {
+            "title": "Le dernier rayon",
+            "enhanced_prompt": "A cinematic golden sunset over a calm ocean with a lone sailboat.",
+            "negative_prompt": "text, watermark, blur",
+            "visual_style": "cinematic naturalism",
+            "lighting": "warm golden hour",
+            "storyboard": [
+                {"timecode": "0-3s", "visual": "Wide ocean horizon", "action": "Boat enters frame", "camera": "slow aerial push"},
+                {"timecode": "3-6s", "visual": "Golden light on the sail", "action": "Boat crosses the sun path", "camera": "gentle tracking shot"},
+            ],
+        }
+    monkeypatch.setattr(main_module, "plan_video", fake_plan)
+    response = client.post("/v1/creative/plan", json={
+        "idea": "Un voilier traverse la mer au coucher du soleil",
+        "duration_seconds": 6,
+        "aspect_ratio": "9:16",
+    })
+    assert response.status_code == 200
+    assert response.json()["title"] == "Le dernier rayon"
+    assert len(response.json()["storyboard"]) == 2
+
+
+def test_creative_planner_reports_local_model_unavailable(monkeypatch):
+    import app.main as main_module
+    from app.planner import PlannerUnavailable
+    async def fake_plan(payload):
+        raise PlannerUnavailable("Local creative AI unavailable.")
+    monkeypatch.setattr(main_module, "plan_video", fake_plan)
+    response = client.post("/v1/creative/plan", json={
+        "idea": "Une fusée traverse un ciel rempli d'étoiles"
+    })
+    assert response.status_code == 503

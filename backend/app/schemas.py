@@ -54,3 +54,25 @@ class HealthView(BaseModel):
     service: str
     generation_ready: bool
     note: str
+
+
+class IdeaRequest(BaseModel):
+    idea: str = Field(min_length=8, max_length=4000)
+    duration_seconds: int = Field(default=6, ge=3, le=9)
+    aspect_ratio: str = Field(default="9:16", pattern=r"^(9:16|16:9|1:1)$")
+
+
+class StoryboardScene(BaseModel):
+    timecode: str = Field(min_length=1, max_length=40)
+    visual: str = Field(min_length=1, max_length=500)
+    action: str = Field(min_length=1, max_length=500)
+    camera: str = Field(min_length=1, max_length=300)
+
+
+class CreativePlan(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    enhanced_prompt: str = Field(min_length=8, max_length=4000)
+    negative_prompt: str = Field(default="", max_length=1500)
+    visual_style: str = Field(min_length=1, max_length=200)
+    lighting: str = Field(min_length=1, max_length=200)
+    storyboard: list[StoryboardScene] = Field(min_length=2, max_length=6)

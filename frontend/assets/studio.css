@@ -2,3 +2,10 @@
 
 .progress-track div.indeterminate{animation:indeterminate 1.8s ease-in-out infinite}
 @keyframes indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+
+.secondary{width:100%;margin-top:12px;padding:12px;border:1px solid #8e7ae655;border-radius:10px;background:#a78bfa12;color:#d4c8ff;font-weight:700;font-size:12px;cursor:pointer}
+.secondary:disabled{opacity:.55;cursor:wait}
+.plan-result{margin-top:12px;padding:13px;border:1px solid #6ee7d255;border-radius:11px;background:#6ee7d20b;color:#d8e9e7;font-size:11px}
+.plan-result strong{display:block;color:#8ef0dd;margin-bottom:5px}
+.plan-result ol{padding-left:18px;margin:8px 0 0}
+.plan-result li{margin:5px 0;color:#aeb9ca}

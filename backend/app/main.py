@@ -13,6 +13,8 @@ from .schemas import (
     WorkerFinish, WorkerFail,
 )
 from .store import InvalidTransition, JobNotFound, LeaseInvalid, job_store
+from .planner import PlannerUnavailable, plan_video
+from .schemas import CreativePlan, IdeaRequest
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
@@ -81,6 +83,15 @@ def health() -> HealthView:
         generation_ready=False,
         note="API and local studio are available. Generation requires a separately started, compatible GPU worker and official checkpoints.",
     )
+
+
+@app.post("/v1/creative/plan", response_model=CreativePlan,
+          dependencies=[Depends(check_api_key)])
+async def creative_plan(payload: IdeaRequest) -> CreativePlan:
+    try:
+        return await plan_video(payload)
+    except PlannerUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.post("/v1/jobs", response_model=JobView, status_code=202,
