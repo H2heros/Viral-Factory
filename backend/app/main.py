@@ -4,8 +4,9 @@ import re
 import tempfile
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .schemas import (
@@ -23,15 +24,38 @@ MAX_VIDEO_BYTES = 300 * 1024 * 1024
 
 app = FastAPI(
     title="Viral Factory API",
-    version="0.3.0",
+    version="0.4.0",
     description="Local-first video creation studio and worker orchestration.",
+)
+cors_origins = [
+    origin.strip() for origin in os.getenv(
+        "VIRAL_FACTORY_CORS_ORIGINS",
+        "capacitor://localhost,http://localhost,https://localhost",
+    ).split(",") if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key", "X-Worker-Key"],
 )
 if FRONTEND.is_dir():
     app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")
 
 
-def check_api_key(x_api_key: str | None = Header(default=None)) -> None:
+def check_api_key(
+    request: Request,
+    x_api_key: str | None = Header(default=None),
+) -> None:
     configured_key = os.getenv("VIRAL_FACTORY_API_KEY")
+    remote_client = request.client.host if request.client else "unknown"
+    is_loopback = remote_client in {"127.0.0.1", "::1", "testclient"}
+    if not configured_key and not is_loopback:
+        raise HTTPException(
+            status_code=503,
+            detail="Set VIRAL_FACTORY_API_KEY before allowing access from another device.",
+        )
     if configured_key and (
         not x_api_key or not hmac.compare_digest(x_api_key, configured_key)
     ):

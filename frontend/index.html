@@ -20,6 +20,12 @@
       <h1>Donne vie à<br><span>tes idées.</span></h1>
       <p>Décris ta vidéo. Prépare ton format. Lance la génération sur ton propre worker GPU.</p>
     </section>
+    <section class="server-config panel">
+      <div><b>Connexion au moteur local</b><span>Pour l'application Android, indique l'adresse IP du PC qui héberge le worker.</span></div>
+      <input id="server-url" type="url" inputmode="url" placeholder="http://192.168.1.20:8000" aria-label="Adresse du serveur Viral Factory">
+      <input id="server-key" type="password" autocomplete="off" placeholder="Clé API locale (si activée)" aria-label="Clé API locale">
+      <button id="save-server" class="secondary">Enregistrer la connexion</button>
+    </section>
     <section class="workspace">
       <div class="composer panel">
         <div class="panel-head"><div><span class="step">01</span><h2>Ton idée</h2></div><span class="tag">TEXT TO VIDEO</span></div>
