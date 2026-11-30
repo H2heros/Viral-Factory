@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,44 @@ def headers():
     if not KEY:
         raise SystemExit("VIRAL_FACTORY_WORKER_KEY must be configured.")
     return {"X-Worker-Key": KEY}
+
+
+def preflight():
+    if not (SOURCE / "longcat_video").is_dir():
+        raise SystemExit(f"LongCat source missing: {SOURCE}")
+    required = ("tokenizer", "text_encoder", "vae", "scheduler", "dit")
+    missing = [name for name in required if not (CHECKPOINTS / name).is_dir()]
+    if missing:
+        raise SystemExit(f"Missing LongCat checkpoint components: {', '.join(missing)}")
+    if not KEY:
+        raise SystemExit("VIRAL_FACTORY_WORKER_KEY must be configured.")
+    import torch
+    if not torch.cuda.is_available():
+        raise SystemExit("No CUDA GPU detected. This worker cannot run on CPU.")
+    visible = torch.cuda.device_count()
+    if visible != GPU_COUNT:
+        raise SystemExit(f"LONGCAT_GPU_COUNT={GPU_COUNT}, but {visible} CUDA GPUs are visible.")
+    for index in range(visible):
+        torch.cuda.set_device(index)
+        if not torch.cuda.is_bf16_supported():
+            raise SystemExit(f"GPU {index} does not support BF16.")
+        props = torch.cuda.get_device_properties(index)
+        print(
+            f"GPU {index}: {props.name} · {props.total_memory / (1024 ** 3):.1f} GiB VRAM",
+            flush=True,
+        )
+    torch.cuda.set_device(0)
+    try:
+        import av  # noqa: F401
+        sys.path.insert(0, str(SOURCE))
+        from longcat_video.pipeline_longcat_video import LongCatVideoPipeline  # noqa: F401
+    except Exception as exc:
+        raise SystemExit(f"LongCat Python environment is incomplete: {exc}") from exc
+    print(
+        f"Preflight OK · PyTorch {torch.__version__} · CUDA {torch.version.cuda} · "
+        f"GPUs {visible} · ffmpeg {'available' if shutil.which('ffmpeg') else 'not on PATH'}",
+        flush=True,
+    )
 
 
 def heartbeat_loop(job_id: str, lease_token: str, stop: threading.Event,
@@ -145,6 +184,7 @@ def main():
     print(f"LongCat source: {SOURCE}", flush=True)
     print(f"LongCat checkpoints: {CHECKPOINTS}", flush=True)
     print(f"Visible GPUs requested: {GPU_COUNT}", flush=True)
+    preflight()
     while True:
         try:
             response = httpx.post(

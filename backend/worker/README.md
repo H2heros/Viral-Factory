@@ -51,7 +51,7 @@ export LONGCAT_GPU_COUNT=1
 python backend/worker/worker.py
 ```
 
-Le worker réclame les tâches, renouvelle son bail toutes les 30 secondes, lance uniquement le script LongCat fixe, vérifie le conteneur MP4, puis téléverse le résultat vers l'API locale. Ctrl+C arrête le processus de génération et le worker.
+Au démarrage, le worker vérifie les checkpoints, CUDA, BF16, le nombre de GPU, les dépendances vidéo et le chargement du pipeline LongCat avant de réclamer le moindre job. Il renouvelle ensuite son bail toutes les 30 secondes, lance uniquement le script LongCat fixe, vérifie le conteneur MP4, puis téléverse le résultat vers l'API locale. Ctrl+C arrête le processus de génération et le worker.
 
 ## Capacités et limites actuelles
 
