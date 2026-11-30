@@ -53,7 +53,7 @@ if($("engine")){
       :($("engine").value==="ltx25"
         ?"Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées."
         :"LongCat nécessite un worker GPU personnel compatible.");
-    $("quality-label").textContent=local?"Test local · 416×240 · 16:9":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
+    $("quality-label").textContent=local?"Test local · 240×416 · vertical":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
     $("duration").disabled=false;
     $("ratio").disabled=local;
     $("generate").disabled=local?$("generate").disabled:false;
