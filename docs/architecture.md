@@ -1,26 +1,28 @@
-# Initial architecture
+# Viral Factory architecture
 
-## Implemented first slice
+## Implemented
 
-The repository now includes a FastAPI prototype under `backend/`:
+The repository contains a FastAPI orchestration prototype under `backend/`:
 
 - Validated video-job submission (3–9 seconds, 9:16 / 16:9 / 1:1, 480p / 720p).
 - Job lookup, queued-job cancellation, and queue-count endpoints.
-- Optional API-key protection via `VIRAL_FACTORY_API_KEY`.
-- API tests and a GitHub Actions workflow.
+- SQLite-backed job persistence (single-node prototype).
+- Atomic worker claims, expiring leases, heartbeat, completion, and failure reporting.
+- Optional API-key protection via `VIRAL_FACTORY_API_KEY`; worker endpoints require `VIRAL_FACTORY_WORKER_KEY`.
+- API and worker-protocol tests run by GitHub Actions.
 - Explicit engine readiness reporting. The API does not claim generation is available.
 
-This is a single-process in-memory prototype. It is not suitable for public production deployment and does not execute video generation.
+The worker protocol is orchestration only. No GPU worker executable, LongCat inference adapter, model checkpoints, artifact storage, or deployed public service is connected. SQLite is not a distributed production queue.
 
 ## Request lifecycle
 
 1. The client submits a text idea and optional constraints.
-2. The creative planner will turn the idea into a structured video brief (format, duration, scenes, visual prompts, dialogue/audio notes).
-3. The workflow API validates the brief and creates a job.
-4. A worker will advertise its capabilities (engine, model revision, available memory, supported resolution and duration).
-5. The scheduler will assign only jobs compatible with that worker.
-6. The generation adapter will invoke the selected upstream engine.
-7. The assembler will validate the output, record metadata, and make the result available to the client.
+2. The future creative planner turns the idea into a structured video brief (format, duration, scenes, visual prompts, dialogue/audio notes).
+3. The workflow API validates the brief and creates a durable SQLite job.
+4. An authenticated worker claims a job and receives a short-lived lease token.
+5. The worker periodically heartbeats and reports completion or failure.
+6. A future generation adapter invokes the selected upstream engine on compatible hardware.
+7. A future assembler validates the output, records metadata, and makes the result available to the client.
 
 ## Separation of responsibilities
 
@@ -57,5 +59,5 @@ Distributed compute is not automatically free or unlimited. Availability is vari
 - Public unlimited service.
 - Anonymous access to volunteer workers.
 - Multi-engine automatic model selection.
-- Monetisation, payment handling, or guaranteed service levels.
 - Production-grade moderation and high-availability infrastructure.
+- Public client app, downloadable APK, or deployed inference service.

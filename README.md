@@ -4,13 +4,11 @@ Viral Factory is an open-source-oriented project for creating short-form videos 
 
 ## Project status
 
-**Stage: backend API prototype + upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
+**Stage: backend orchestration prototype + official upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
 
-The submodule link is in place. A first FastAPI backend now validates and queues video jobs, exposes job status/cancellation, and has automated API tests. It deliberately does not claim generation is available. The engine has **not** yet been installed or executed in this project. Model weights are not included; they must be downloaded separately from the official model host. There is not yet a deployed generation service or tested mobile application.
+The backend now validates and stores video jobs in SQLite and exposes authenticated worker claim/lease/heartbeat/completion/failure endpoints. GitHub Actions currently passes the backend test suite. This is not yet a video generator: LongCat inference is not connected, model weights are not installed, and there is no deployed service or tested mobile app.
 
 ## Get the source
-
-Clone this repository and initialize the engine submodule:
 
 ```bash
 git clone --recurse-submodules https://github.com/H2heros/Viral-Factory.git
@@ -22,6 +20,10 @@ If you already cloned without submodules:
 ```bash
 git submodule update --init --recursive
 ```
+
+## Backend
+
+See [backend/README.md](backend/README.md) for setup and worker protocol. The API uses SQLite for a single-node prototype. Set `VIRAL_FACTORY_WORKER_KEY` before enabling worker routes; set `VIRAL_FACTORY_API_KEY` to protect client API routes. Never expose the worker key in a browser or mobile app.
 
 ## Direction
 
@@ -40,14 +42,12 @@ git submodule update --init --recursive
 5. **Assembler/exporter** — combines generated assets and produces a final video.
 6. **Client application** — submits ideas, displays progress, and previews results.
 
-See [the backend API prototype](backend/README.md), [the architecture notes](docs/architecture.md), and [the engine integration policy](engine/README.md).
+## First generation milestone
 
-## First milestone
-
-Build a small, measurable proof of concept: one short video request, one compatible worker, one generation backend, job status reporting, and a downloadable result. Record hardware, model revision, license checks, latency, failures, and actual cost per successful output.
+Run one real text-to-video inference on a compatible GPU, validate the MP4, record model revision, GPU/VRAM, runtime, failure rate, and energy/cost. The official upstream quick start uses `torchrun run_demo_text_to_video.py --checkpoint_dir=...`; its published setup requires a compatible CUDA/PyTorch environment and separately downloaded checkpoints. See the [official LongCat repository](https://github.com/meituan-longcat/LongCat-Video).
 
 ## Third-party components and licenses
 
-LongCat-Video's upstream repository includes an MIT license (copyright Meituan, 2025). Its model card also states that the model weights are released under MIT. Preserve the upstream license and copyright notice when redistributing covered code or weights. Review the current upstream notices and all third-party dependency licenses before shipping.
+LongCat-Video's upstream repository includes an MIT license (copyright Meituan, 2025). Its model card also states that the model weights are released under MIT. Preserve the upstream license and copyright notice when redistributing covered code or weights. Review current upstream notices and all third-party dependency licenses before shipping.
 
 The Viral Factory project itself does not yet declare a project-wide license. Third-party projects retain their own licenses.

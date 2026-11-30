@@ -74,3 +74,49 @@ def test_worker_lease_is_required(tmp_path):
         pass
     assert store.get(job["id"])["status"].value == "running"
     assert claim["lease_token"]
+
+
+def test_worker_api_requires_configuration(monkeypatch):
+    monkeypatch.delenv("VIRAL_FACTORY_WORKER_KEY", raising=False)
+    response = client.post(
+        "/internal/worker/claim", json={"worker_id": "worker-test"}
+    )
+    assert response.status_code == 503
+
+
+def test_worker_api_claim_and_complete(monkeypatch):
+    monkeypatch.setenv("VIRAL_FACTORY_WORKER_KEY", "test-worker-secret")
+    created = client.post("/v1/jobs", json={
+        "prompt": "A paper lantern floats over a quiet lake at night"
+    })
+    job_id = created.json()["id"]
+    headers = {"X-Worker-Key": "test-worker-secret"}
+    claimed = client.post(
+        "/internal/worker/claim",
+        json={"worker_id": "worker-test"},
+        headers=headers,
+    )
+    assert claimed.status_code == 200
+    lease = claimed.json()["job"]
+    assert lease["id"] == job_id
+    completed = client.post(
+        f"/internal/worker/{job_id}/complete",
+        json={
+            "worker_id": "worker-test",
+            "lease_token": lease["lease_token"],
+            "artifact_url": "https://cdn.example.test/result.mp4",
+        },
+        headers=headers,
+    )
+    assert completed.status_code == 200
+    assert completed.json()["status"] == "succeeded"
+
+
+def test_worker_api_rejects_wrong_secret(monkeypatch):
+    monkeypatch.setenv("VIRAL_FACTORY_WORKER_KEY", "right-secret")
+    response = client.post(
+        "/internal/worker/claim",
+        json={"worker_id": "worker-test"},
+        headers={"X-Worker-Key": "wrong-secret"},
+    )
+    assert response.status_code == 401
