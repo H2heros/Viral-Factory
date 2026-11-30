@@ -47,7 +47,8 @@ class JobStore:
                 updated_at TEXT NOT NULL, error TEXT, worker_id TEXT,
                 lease_token TEXT, lease_expires_at REAL, artifact_url TEXT,
                 artifact_path TEXT, attempt_count INTEGER NOT NULL DEFAULT 0,
-                negative_prompt TEXT NOT NULL DEFAULT ''
+                negative_prompt TEXT NOT NULL DEFAULT '',
+                voiceover_text TEXT NOT NULL DEFAULT ''
             )
         """)
         columns = {row["name"] for row in self._db.execute("PRAGMA table_info(jobs)")}
@@ -60,6 +61,10 @@ class JobStore:
         if "negative_prompt" not in columns:
             self._db.execute(
                 "ALTER TABLE jobs ADD COLUMN negative_prompt TEXT NOT NULL DEFAULT ''"
+            )
+        if "voiceover_text" not in columns:
+            self._db.execute(
+                "ALTER TABLE jobs ADD COLUMN voiceover_text TEXT NOT NULL DEFAULT ''"
             )
         self._db.execute(
             "CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs(status, created_at)"
@@ -83,10 +88,10 @@ class JobStore:
         with self._lock:
             self._db.execute(
                 """INSERT INTO jobs
-                (id,status,prompt,negative_prompt,duration_seconds,aspect_ratio,resolution,created_at,updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?)""",
+                (id,status,prompt,negative_prompt,voiceover_text,duration_seconds,aspect_ratio,resolution,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?)""",
                 (job_id, JobStatus.QUEUED.value, request.prompt, request.negative_prompt,
-                 request.duration_seconds, request.aspect_ratio,
+                 request.voiceover_text, request.duration_seconds, request.aspect_ratio,
                  request.resolution, now, now),
             )
             self._db.commit()

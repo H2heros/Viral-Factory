@@ -14,6 +14,7 @@ class JobStatus(str, Enum):
 class JobCreate(BaseModel):
     prompt: str = Field(min_length=8, max_length=4000)
     negative_prompt: str = Field(default="", max_length=1500)
+    voiceover_text: str = Field(default="", max_length=1000)
     duration_seconds: int = Field(default=9, ge=3, le=9)
     aspect_ratio: str = Field(default="9:16", pattern=r"^(9:16|16:9|1:1)$")
     resolution: str = Field(default="480p", pattern=r"^480p$")
@@ -25,6 +26,7 @@ class JobView(BaseModel):
     status: JobStatus
     prompt: str
     negative_prompt: str = ""
+    voiceover_text: str = ""
     duration_seconds: int
     aspect_ratio: str
     resolution: str
@@ -75,6 +77,7 @@ class CreativePlan(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     enhanced_prompt: str = Field(min_length=8, max_length=4000)
     negative_prompt: str = Field(default="", max_length=1500)
+    narration_text: str = Field(default="", max_length=1000)
     visual_style: str = Field(min_length=1, max_length=200)
     lighting: str = Field(min_length=1, max_length=200)
     storyboard: list[StoryboardScene] = Field(min_length=2, max_length=6)

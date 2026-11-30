@@ -18,10 +18,10 @@ Turn the user's idea into a practical, visually coherent text-to-video plan.
 Keep the original intent. Do not invent dialogue, brands, celebrities, or copyrighted characters.
 Write in the same language as the user, except that enhanced_prompt must be a detailed visual prompt in English for the video model.
 Return JSON only with these exact fields:
-title, enhanced_prompt, negative_prompt, visual_style, lighting, storyboard.
+title, enhanced_prompt, negative_prompt, narration_text, visual_style, lighting, storyboard.
 storyboard must contain 2 to 6 scenes. Each scene has timecode, visual, action, camera.
 Keep each scene concise and ensure the total sequence fits the requested duration.
-Avoid text overlays, subtitles, logos, and impossible camera cuts. Describe concrete visible actions.
+Avoid text overlays, subtitles, logos, and impossible camera cuts. Describe concrete visible actions. Provide one concise spoken narration in the user's language in narration_text; leave it empty if voice would weaken the idea.
 """
 
 
