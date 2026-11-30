@@ -72,14 +72,14 @@ function updateEngineUI() {
   $("server-config").classList.toggle("hidden", ltx);
   $("voiceover-wrap").classList.toggle("hidden", ltx);
   $("plan-prompt").classList.toggle("hidden", ltx);
-  $("quality-label").textContent = ltx ? "HD · LTX-2.5" : "480p · LongCat";
+  $("quality-label").textContent = ltx ? "512×896 · LTX-2.5" : "480p · LongCat";
   $("engine-note").textContent = ltx
-    ? "Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées."
+    ? "Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. Quota anonyme Hugging Face : 2 min GPU par jour. LTX-2.5 utilise un GPU xlarge (quota consommé ×2) : un clip court peut épuiser le quota. Prompt transmis au Space public ; n’envoie rien de privé."
     : "Le rendu se fait sur un GPU que tu contrôles. Configure l'adresse du serveur local et démarre le worker LongCat.";
-  for (const option of $("duration").options) option.disabled = ltx && Number(option.value) > 5;
+  for (const option of $("duration").options) option.disabled = ltx && Number(option.value) > 3;
   if (ltx && Number($("duration").value) > 5) $("duration").value = "5";
   $("api-state").textContent = ltx ? "Mode LTX-2.5 public · sans compte" : "Connexion au serveur LongCat requise";
 }
 $("engine").addEventListener("change", updateEngineUI);
-window.addEventListener("vf-history-updated", () => {});
+window.addEventListener("vf-history-updated", () => { if (typeof window.refreshHistory === "function") window.refreshHistory(); });
 updateEngineUI();
