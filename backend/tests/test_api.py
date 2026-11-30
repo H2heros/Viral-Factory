@@ -318,7 +318,7 @@ def test_audio_finalizer_runs_local_piper_and_ffmpeg(monkeypatch, tmp_path):
     import worker.worker as gpu_worker
 
     video = tmp_path / "source.mp4"
-    video.write_bytes(b"\\x00\\x00\\x00\\x18ftypisom")
+    video.write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom")
     model = tmp_path / "voice.onnx"
     model.write_bytes(b"local-test-model")
     music = tmp_path / "owned-music.wav"
@@ -334,7 +334,7 @@ def test_audio_finalizer_runs_local_piper_and_ffmpeg(monkeypatch, tmp_path):
         if "-m" in command and "piper" in command:
             Path(command[command.index("-f") + 1]).write_bytes(b"RIFFvoice")
         else:
-            Path(command[-1]).write_bytes(b"\\x00\\x00\\x00\\x18ftypisom")
+            Path(command[-1]).write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom")
         return None
 
     monkeypatch.setattr(gpu_worker.subprocess, "run", fake_run)
@@ -350,7 +350,7 @@ def test_audio_finalizer_leaves_video_untouched_when_audio_not_requested(monkeyp
     import worker.worker as gpu_worker
 
     video = tmp_path / "silent.mp4"
-    original = b"\\x00\\x00\\x00\\x18ftypisom"
+    original = bytes([0, 0, 0, 24]) + b"ftypisom"
     video.write_bytes(original)
     monkeypatch.delenv("PIPER_MODEL", raising=False)
     monkeypatch.delenv("VIRAL_FACTORY_MUSIC_FILE", raising=False)
