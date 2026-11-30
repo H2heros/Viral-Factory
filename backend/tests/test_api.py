@@ -356,3 +356,21 @@ def test_audio_finalizer_leaves_video_untouched_when_audio_not_requested(monkeyp
     monkeypatch.delenv("VIRAL_FACTORY_MUSIC_FILE", raising=False)
     gpu_worker.finalize_audio(video, {})
     assert video.read_bytes() == original
+
+
+def test_list_recent_jobs_is_newest_first_and_bounded():
+    import app.main as main_module
+    store = JobStore(":memory:")
+    main_module.job_store = store
+    first = client.post("/v1/jobs", json={"prompt": "A small boat crosses a blue ocean"}).json()
+    second = client.post("/v1/jobs", json={"prompt": "A red kite flies over a green field"}).json()
+    response = client.get("/v1/jobs?limit=1")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == second["id"]
+    assert first["id"] != second["id"]
+
+
+def test_list_recent_jobs_rejects_invalid_limit():
+    assert client.get("/v1/jobs?limit=0").status_code == 422
+    assert client.get("/v1/jobs?limit=51").status_code == 422
