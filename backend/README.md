@@ -20,7 +20,7 @@ Ouvrir http://127.0.0.1:8000. L'adresse loopback évite d'exposer le prototype s
 
 - `VIRAL_FACTORY_DB_PATH`: chemin SQLite, défaut `viral_factory.sqlite3` dans le dossier courant.
 - `VIRAL_FACTORY_ARTIFACT_DIR`: dossier des MP4 reçus, défaut `artifacts/` à la racine.
-- `VIRAL_FACTORY_API_KEY`: clé facultative pour protéger les routes `/v1/*`. Si elle est activée, le studio web doit aussi être configuré pour envoyer cette clé ; pour les premiers essais locaux, laisser cette variable vide.
+- `VIRAL_FACTORY_API_KEY`: obligatoire dès que le backend accepte des connexions depuis une autre machine. Les clients LAN doivent l'envoyer via `X-API-Key`. Sans clé, les routes `/v1/*` restent accessibles uniquement depuis loopback.
 - `VIRAL_FACTORY_WORKER_KEY`: secret obligatoire pour les routes `/internal/worker/*`. Envoyer via `X-Worker-Key`.
 
 Ne jamais mettre la clé worker dans le navigateur ou dans un APK.
@@ -29,7 +29,7 @@ Ne jamais mettre la clé worker dans le navigateur ou dans un APK.
 
 Voir [PLANNER.md](PLANNER.md) pour installer Ollama et activer le directeur créatif local. Cette fonction est facultative et ne nécessite aucune API LLM hébergée.
 
-## Worker GPU
+## Client Android LAN\n\nVoir [../mobile/README.md](../mobile/README.md). Pour connecter un téléphone, définir une clé API longue, lancer Uvicorn sur `0.0.0.0:8000` et saisir l'adresse IP privée ainsi que la clé dans l'application. Ne jamais exposer le port au public.\n\nLes origines Capacitor `https://localhost`, `http://localhost` et `capacitor://localhost` sont autorisées par défaut. Personnaliser `VIRAL_FACTORY_CORS_ORIGINS` si nécessaire.\n\n## Worker GPU
 
 Voir [worker/README.md](worker/README.md). Le worker utilise la même clé worker que l'API, réclame les jobs, renouvelle son bail, lance uniquement le script LongCat fixe, vérifie le MP4 et l'envoie au backend.
 

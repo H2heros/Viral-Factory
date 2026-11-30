@@ -29,7 +29,7 @@ The GPU adapter has not been executed against downloaded official weights on a c
 - Creative-plan output is rendered with text nodes rather than injected HTML.
 - MP4 upload is capped at 300 MB, requires an MP4 content type and `ftyp` container signature, and is written under a server-controlled artifact directory.
 - A job can only be completed by the worker holding its current unexpired lease.
-- The studio is intended for local testing only. No public deployment, user accounts, quotas, content moderation, or multi-tenant isolation exists yet.
+- The studio is intended for local testing only. Remote LAN access requires an API key; default CORS allows only local Capacitor origins. No public deployment, user accounts, quotas, content moderation, or multi-tenant isolation exists yet.
 
 ## Distributed compute principles
 
