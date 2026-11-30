@@ -22,3 +22,60 @@ checkHealth();refreshHistory();
 const restoredJob=localStorage.getItem("vf-active-job");if(restoredJob&&serverBase()){activeJob=restoredJob;refreshJob().then(()=>{if($("job-state").textContent==="DANS LA FILE"||$("job-state").textContent==="GÉNÉRATION")pollHandle=setInterval(refreshJob,4000);});}
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){navigator.serviceWorker.register("/sw.js").catch(()=>{});}
 $("plan-prompt").addEventListener("click",async()=>{const idea=$("prompt").value.trim();$("error").classList.add("hidden");if(idea.length<8){showError("Écris d'abord ton idée pour que l'IA puisse la travailler.");return;}const button=$("plan-prompt");button.disabled=true;button.textContent="L'IA locale prépare ton scénario…";try{const plan=await api("/v1/creative/plan",{method:"POST",body:JSON.stringify({idea,duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value})});$("prompt").value=plan.enhanced_prompt;$("count").textContent=plan.enhanced_prompt.length+" / 4000";activeNegativePrompt=plan.negative_prompt||"";$("voiceover").value=plan.narration_text||"";const result=$("plan-result");result.replaceChildren();const title=document.createElement("strong");title.textContent=plan.title;result.appendChild(title);const details=document.createElement("div");details.textContent=plan.visual_style+" · "+plan.lighting;result.appendChild(details);const list=document.createElement("ol");plan.storyboard.forEach(scene=>{const item=document.createElement("li");const time=document.createElement("b");time.textContent=scene.timecode+" — ";item.appendChild(time);item.appendChild(document.createTextNode(scene.visual+" · "+scene.action+" · "+scene.camera));list.appendChild(item);});result.appendChild(list);result.classList.remove("hidden");}catch(e){showError(e.message+" Vérifie qu'Ollama est lancé sur cette machine.");}finally{button.disabled=false;button.textContent="✦ Optimiser avec l'IA créative locale";}});
+
+const probeButton = $("probe-device");
+if (probeButton) {
+  probeButton.addEventListener("click", async () => {
+    const report = $("device-report");
+    probeButton.disabled = true;
+    probeButton.textContent = "Analyse du matériel…";
+    report.textContent = "Lecture des caractéristiques Android et interrogation du pilote Vulkan…";
+    try {
+      const plugin = window.Capacitor?.Plugins?.ViralFactoryDevice;
+      if (!plugin?.probe) {
+        throw new Error("Le diagnostic natif est disponible dans l'APK Android de test, pas dans le navigateur.");
+      }
+      const info = await plugin.probe();
+      const lines = [
+        "APPAREIL",
+        [info.manufacturer, info.model].filter(Boolean).join(" "),
+        "SoC / matériel : " + [info.hardware, info.board].filter(Boolean).join(" / "),
+        "Android : " + info.androidRelease + " (API " + info.sdkInt + ")",
+        "ABI : " + info.supportedAbis,
+        "",
+        "MÉMOIRE ET STOCKAGE",
+        "RAM totale : " + (info.totalRamBytes / 1073741824).toFixed(2) + " Go",
+        "RAM disponible : " + (info.availableRamBytes / 1073741824).toFixed(2) + " Go",
+        "Stockage disponible : " + (info.availableStorageBytes / 1073741824).toFixed(2) + " Go",
+        "État mémoire faible : " + (info.lowMemory ? "oui" : "non"),
+        "État thermique Android : " + info.thermalStatus,
+        "",
+        "VULKAN NATIF"
+      ];
+      const vulkan = info.vulkan || {};
+      lines.push("Instance Vulkan : " + (vulkan.available ? "créée" : "indisponible"));
+      lines.push("Nombre de GPU détectés : " + (vulkan.deviceCount ?? 0));
+      for (const [index, gpu] of (vulkan.devices || []).entries()) {
+        const version = gpu.apiVersion;
+        const major = (version >>> 22) & 0x7f;
+        const minor = (version >>> 12) & 0x3ff;
+        const patch = version & 0xfff;
+        lines.push("");
+        lines.push("GPU " + (index + 1) + " : " + gpu.name);
+        lines.push("API Vulkan : " + major + "." + minor + "." + patch);
+        lines.push("Mémoire heap locale déclarée : " + (gpu.deviceLocalHeapBytes / 1073741824).toFixed(2) + " Go");
+        lines.push("File de calcul : " + (gpu.computeQueue ? "oui" : "non"));
+        lines.push("File graphique : " + (gpu.graphicsQueue ? "oui" : "non"));
+      }
+      if (info.vulkanProbeError) lines.push("Erreur du module natif : " + info.vulkanProbeError);
+      lines.push("", "Important : détecter Vulkan ne prouve pas encore que les shaders Wan fonctionnent correctement. Le vrai test sera un rendu MP4 hors ligne.");
+      report.textContent = lines.join("\n");
+      report.dataset.result = JSON.stringify(info);
+    } catch (error) {
+      report.textContent = error?.message || String(error);
+    } finally {
+      probeButton.disabled = false;
+      probeButton.textContent = "Relancer l'analyse";
+    }
+  });
+}
