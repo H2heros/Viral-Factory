@@ -2,7 +2,6 @@
 from pathlib import Path
 import re
 import shutil
-import sys
 
 root = Path(__file__).resolve().parents[1]
 android = root / "android"
@@ -21,28 +20,45 @@ activities = list(target_root.rglob("MainActivity.java"))
 if len(activities) != 1:
     raise SystemExit(f"Expected one generated MainActivity.java, found {len(activities)}")
 activity = activities[0]
-text = activity.read_text(encoding="utf-8")
-if "ViralFactoryDevicePlugin" not in text:
-    package = re.search(r"^package\s+([\w.]+);", text, re.MULTILINE)
-    if not package:
-        raise SystemExit("Could not determine generated MainActivity package.")
-    plugin_package = "com.viralfactory.studio"
-    text = text.replace(
-        f"package {package.group(1)};",
-        f"package {package.group(1)};\n\nimport {plugin_package}.ViralFactoryDevicePlugin;",
-        1,
-    )
-    marker = "public class MainActivity extends BridgeActivity {"
-    if marker not in text:
-        raise SystemExit("Unexpected Capacitor MainActivity template; refusing a blind edit.")
-    text = text.replace(
-        marker,
-        marker + "\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n"
-        "        registerPlugin(ViralFactoryDevicePlugin.class);\n"
-        "        super.onCreate(savedInstanceState);\n"
-        "    }",
-        1,
-    )
-    activity.write_text(text, encoding="utf-8")
+source = activity.read_text(encoding="utf-8")
+package_match = re.search(r"^package\s+([\w.]+);", source, re.MULTILINE)
+if not package_match:
+    raise SystemExit("Could not determine generated MainActivity package.")
 
-print("Installed ViralFactoryDevice Capacitor plugin and registered it in MainActivity.")
+plugin_package = "com.viralfactory.studio"
+for plugin in ("ViralFactoryDevicePlugin", "ViralFactoryLocalPlugin"):
+    import_line = f"import {plugin_package}.{plugin};"
+    if import_line not in source:
+        source = source.replace(
+            f"package {package_match.group(1)};",
+            f"package {package_match.group(1)};\n\n{import_line}",
+            1,
+        )
+
+marker = "public class MainActivity extends BridgeActivity {"
+if marker not in source:
+    raise SystemExit("Unexpected Capacitor MainActivity template; refusing a blind edit.")
+if "registerPlugin(ViralFactoryDevicePlugin.class)" not in source or "registerPlugin(ViralFactoryLocalPlugin.class)" not in source:
+    if "void onCreate(" in source:
+        raise SystemExit("MainActivity already defines onCreate; refusing to overwrite an unexpected lifecycle implementation.")
+    source = source.replace(
+        marker,
+        marker + """
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(ViralFactoryDevicePlugin.class);
+        registerPlugin(ViralFactoryLocalPlugin.class);
+        super.onCreate(savedInstanceState);
+    }""",
+        1,
+    )
+activity.write_text(source, encoding="utf-8")
+
+engine = root / "artifacts" / "sd-cli-android-arm64-vulkan"
+if not engine.is_file() or engine.stat().st_size == 0:
+    raise SystemExit("Android Wan engine binary is missing. Build scripts/build-wan-android.sh before packaging the APK.")
+assets = android / "app" / "src" / "main" / "assets" / "vf"
+assets.mkdir(parents=True, exist_ok=True)
+shutil.copy2(engine, assets / "sd-cli")
+
+print("Installed Viral Factory native plugins and bundled the Android Wan engine.")
