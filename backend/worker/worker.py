@@ -69,6 +69,59 @@ def preflight():
     )
 
 
+def finalize_audio(video_path: Path, job: dict):
+    """Optionally add local Piper narration and/or an operator-supplied music bed."""
+    narration = (job.get("voiceover_text") or "").strip()
+    music_value = os.getenv("VIRAL_FACTORY_MUSIC_FILE", "").strip()
+    if not narration and not music_value:
+        return
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("Audio was requested but ffmpeg is not installed.")
+    music = Path(music_value).expanduser().resolve() if music_value else None
+    if music and not music.is_file():
+        raise RuntimeError(f"Configured music file does not exist: {music}")
+    with tempfile.TemporaryDirectory(prefix="vf-audio-") as temp_dir:
+        voice = None
+        if narration:
+            model = os.getenv("PIPER_MODEL", "").strip()
+            if not model or not Path(model).expanduser().is_file():
+                raise RuntimeError(
+                    "Voiceover text was supplied but PIPER_MODEL does not point to a local Piper .onnx voice model."
+                )
+            voice = Path(temp_dir) / "voice.wav"
+            piper_command = [
+                sys.executable, "-m", "piper", "-m", str(Path(model).expanduser()),
+                "-f", str(voice), "--", narration,
+            ]
+            subprocess.run(piper_command, check=True, capture_output=True, text=True, timeout=300)
+        inputs = ["-i", str(video_path)]
+        if voice:
+            inputs += ["-i", str(voice)]
+        if music:
+            inputs += ["-stream_loop", "-1", "-i", str(music)]
+        filters = []
+        if narration and music:
+            filters = [
+                "[1:a]volume=1.0[voice]",
+                "[2:a]volume=0.14[music]",
+                "[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+            ]
+            maps = ["-map", "0:v:0", "-map", "[aout]"]
+        elif narration or music:
+            maps = ["-map", "0:v:0", "-map", "1:a:0"]
+        mixed = Path(temp_dir) / "mixed.mp4"
+        command = [ffmpeg, "-y", *inputs]
+        if filters:
+            command += ["-filter_complex", ";".join(filters)]
+        command += [*maps, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-shortest", "-movflags", "+faststart", str(mixed)]
+        subprocess.run(command, check=True, capture_output=True, text=True, timeout=600)
+        if not mixed.is_file() or mixed.stat().st_size < 16:
+            raise RuntimeError("ffmpeg did not produce a valid audio/video MP4.")
+        os.replace(mixed, video_path)
+
+
 def heartbeat_loop(job_id: str, lease_token: str, stop: threading.Event,
                    lost: threading.Event):
     while not stop.wait(HEARTBEAT_SECONDS):
@@ -94,6 +147,7 @@ def process_job(job: dict):
     request_data = {
         "prompt": job["prompt"],
         "negative_prompt": job.get("negative_prompt", ""),
+        "voiceover_text": job.get("voiceover_text", ""),
         "duration_seconds": job["duration_seconds"],
         "resolution": job["resolution"],
         "aspect_ratio": job["aspect_ratio"],
@@ -149,6 +203,7 @@ def process_job(job: dict):
         with out.open("rb") as media:
             if media.read(16)[4:8] != b"ftyp":
                 raise RuntimeError("LongCat output is not an MP4 container.")
+        finalize_audio(out, job)
         with out.open("rb") as media:
             response = httpx.post(
                 f"{API}/internal/worker/{job_id}/artifact",
