@@ -30,7 +30,9 @@ async function refreshLocalStatus(){
     $("local-install-engine").disabled=s.engineInstalled||!s.engineBundled;
     $("local-install-engine").textContent=s.engineInstalled?"Moteur installé":(s.engineBundled?"Installer le moteur":"Moteur absent de cet APK");
     $("local-download-models").disabled=s.modelsReady||!s.unmeteredNetwork||s.downloadInProgress;
-    $("local-download-models").textContent=s.modelsReady?"Modèles vérifiés":(s.downloadInProgress?"Téléchargement en cours…":"Télécharger les modèles (4,73 Go)");
+    $("local-download-models").textContent=s.modelsReady?"Modèles déjà téléchargés et vérifiés":(s.downloadInProgress?"Téléchargement en cours…":"Télécharger les modèles (4,67 Go)");
+    $("local-delete-models").classList.toggle("hidden",!s.modelsReady);
+    $("local-delete-models").disabled=s.downloadInProgress||s.generationInProgress;
     $("generate").disabled=!s.engineInstalled||!s.modelsReady||s.generationInProgress;
   }catch(e){$("local-engine-status").textContent="État local indisponible : "+e.message;}
 }
@@ -103,6 +105,16 @@ if(localPlugin){
   $("local-download-models")?.addEventListener("click",async()=>{
     $("local-download-models").disabled=true;
     try{await localPlugin.downloadModels();$("local-model-progress").classList.remove("hidden");$("local-model-label").textContent="Téléchargement Wi-Fi démarré";}catch(e){showError(e.message);await refreshLocalStatus();}
+  });
+  $("local-delete-models")?.addEventListener("click",async()=>{
+    if(!window.confirm("Supprimer les 4,67 Go de modèles enregistrés sur ce téléphone ? Cette action ne peut pas être annulée."))return;
+    const button=$("local-delete-models");button.disabled=true;
+    try{
+      await localPlugin.deleteModels();
+      $("local-model-progress").classList.add("hidden");
+      await refreshLocalStatus();
+      $("local-engine-status").textContent="Modèles supprimés. Tu pourras les télécharger à nouveau quand tu le souhaites.";
+    }catch(e){showError("Suppression des modèles : "+e.message);await refreshLocalStatus();}
   });
   $("local-save-video")?.addEventListener("click",async()=>{
     try{const r=await localPlugin.saveVideo();$("local-save-video").textContent="Vidéo enregistrée dans Movies / Viral Factory";}catch(e){showError(e.message);}
