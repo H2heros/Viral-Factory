@@ -16,7 +16,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.util.Locale;
+import java.util.Arrays;
 
 @CapacitorPlugin(name = "ViralFactoryDevice")
 public class ViralFactoryDevicePlugin extends Plugin {
@@ -32,7 +32,7 @@ public class ViralFactoryDevicePlugin extends Plugin {
         result.put("board", Build.BOARD);
         result.put("androidRelease", Build.VERSION.RELEASE);
         result.put("sdkInt", Build.VERSION.SDK_INT);
-        result.put("supportedAbis", String.join(",", Build.SUPPORTED_ABIS));
+        result.put("supportedAbis", Arrays.toString(Build.SUPPORTED_ABIS));
 
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
