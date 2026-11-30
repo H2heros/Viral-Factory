@@ -10,7 +10,7 @@ The repository contains:
 - A continuous local GPU worker that runs a fixed LongCat adapter on one or more GPUs on the same host, validates and uploads MP4 results.
 - The official Meituan LongCat-Video source linked as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
 
-**Important:** this is still a private test prototype. No public deployment has been performed. The LongCat adapter has not yet been executed on a compatible GPU with the official model weights, so a successful real video generation is not yet demonstrated. 720p is disabled; the first inference target is 480p.
+**Important:** this is still a private test prototype. No public deployment has been performed. The LongCat adapter has not yet been executed on a compatible GPU with the official model weights, so a successful real video generation is not yet demonstrated. 720p is disabled; the first inference target is 480p. The current video output is silent: voice, music and audio mixing are not implemented. The PWA is not a native APK.
 
 ## Clone
 

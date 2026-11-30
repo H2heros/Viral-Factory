@@ -2,7 +2,8 @@
 
 ## Implemented
 
-- Local browser studio served by FastAPI (prompt, duration, aspect ratio, queue status, preview and MP4 download).
+- Responsive installable PWA studio served by FastAPI (prompt, duration, aspect ratio, queue status, preview and MP4 download).
+- Optional local Ollama creative director that creates an enhanced prompt, negative prompt, and shot storyboard without a hosted LLM API.
 - Validated job API with SQLite persistence, lookup, queued-job cancellation, and queue status.
 - Authenticated worker claim, expiring leases, heartbeat, failure reporting, and bounded MP4 upload.
 - Continuous opt-in GPU worker that polls the API, starts only the fixed LongCat inference script, renews its lease, validates the MP4 container, and uploads the result.
@@ -24,6 +25,7 @@ The GPU adapter has not been executed against downloaded official weights on a c
 
 - Worker routes require a separate high-entropy secret.
 - The worker executes a fixed Python adapter command; it never accepts arbitrary shell commands from the API.
+- Creative-plan output is rendered with text nodes rather than injected HTML.
 - MP4 upload is capped at 300 MB, requires an MP4 content type and `ftyp` container signature, and is written under a server-controlled artifact directory.
 - A job can only be completed by the worker holding its current unexpired lease.
 - The studio is intended for local testing only. No public deployment, user accounts, quotas, content moderation, or multi-tenant isolation exists yet.
@@ -37,3 +39,11 @@ Distributed compute is not automatically free or unlimited. Availability, queue 
 ## First proof-of-concept measurements
 
 Record the GPU model, VRAM, driver/CUDA/PyTorch versions, peak VRAM, generation time, output resolution/duration, failure rate, and energy/cost for each test.
+
+
+## Explicit product gaps
+
+- LongCat text-to-video output is currently silent. There is no voice synthesis, music generation, audio upload/mixing, or final audio mastering stage.
+- The PWA is not a native Android APK.
+- The creative planner requires a separately installed local Ollama model; it is optional and is not bundled.
+- There is no user account system, multi-tenant privacy boundary, quota system, moderation pipeline, production distributed queue, or public deployment.
