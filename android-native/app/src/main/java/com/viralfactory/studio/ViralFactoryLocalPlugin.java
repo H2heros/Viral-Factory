@@ -68,7 +68,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
     }
 
     private File binaryFile() {
-        return new File(new File(getContext().getFilesDir(), "bin"), "sd-cli");
+        return new File(getContext().getApplicationInfo().nativeLibraryDir, "libsd-cli.so");
     }
 
     private File outputFile() {
@@ -175,37 +175,18 @@ public class ViralFactoryLocalPlugin extends Plugin {
     }
 
     private boolean assetEngineAvailable() {
-        try (InputStream ignored = getContext().getAssets().open("vf/sd-cli")) { return true; }
-        catch (Exception e) { return false; }
+        File executable = binaryFile();
+        return executable.isFile() && executable.canExecute();
     }
 
     @PluginMethod
     public void installEngine(PluginCall call) {
-        executor.execute(() -> {
-            try {
-                File target = binaryFile();
-                File parent = target.getParentFile();
-                if (!parent.exists() && !parent.mkdirs()) throw new Exception("Impossible de créer le dossier du moteur.");
-                File temp = new File(parent, "sd-cli.part");
-                try (InputStream in = getContext().getAssets().open("vf/sd-cli");
-                     OutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
-                    byte[] buffer = new byte[65536];
-                    int read;
-                    while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                }
-                if (!temp.renameTo(target)) {
-                    if (target.exists()) target.delete();
-                    if (!temp.renameTo(target)) throw new Exception("Impossible d'installer le binaire du moteur.");
-                }
-                if (!target.setExecutable(true, true)) throw new Exception("Impossible d'activer l'exécution du moteur Android.");
-                JSObject result = new JSObject();
-                result.put("installed", true);
-                result.put("bytes", target.length());
-                call.resolve(result);
-            } catch (Exception e) {
-                call.reject("Installation du moteur impossible : " + e.getMessage());
-            }
-        });
+        File executable = binaryFile();
+        if (!executable.isFile() || !executable.canExecute()) {
+            call.reject("Le moteur natif n'est pas présent dans les bibliothèques extraites de l'APK.");
+            return;
+        }
+        call.resolve(json("installed", true, "bytes", executable.length()));
     }
 
     @PluginMethod
