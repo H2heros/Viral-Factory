@@ -1,0 +1,149 @@
+"""Opt-in local GPU worker. Runs only the fixed LongCat adapter command."""
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import httpx
+
+API = os.getenv("VIRAL_FACTORY_API_URL", "http://127.0.0.1:8000").rstrip("/")
+KEY = os.getenv("VIRAL_FACTORY_WORKER_KEY")
+WORKER_ID = os.getenv("VIRAL_FACTORY_WORKER_ID", "local-gpu-worker")
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = Path(os.getenv("LONGCAT_SOURCE_DIR", ROOT / "engine" / "LongCat-Video")).resolve()
+CHECKPOINTS = Path(os.getenv("LONGCAT_CHECKPOINT_DIR", ROOT / "weights" / "LongCat-Video")).resolve()
+OUTPUTS = Path(os.getenv("VIRAL_FACTORY_OUTPUT_DIR", ROOT / "outputs")).resolve()
+HEARTBEAT_SECONDS = 30
+
+
+def headers():
+    if not KEY:
+        raise SystemExit("VIRAL_FACTORY_WORKER_KEY must be configured.")
+    return {"X-Worker-Key": KEY}
+
+
+def heartbeat_loop(job_id: str, lease_token: str, stop: threading.Event,
+                   lost: threading.Event):
+    while not stop.wait(HEARTBEAT_SECONDS):
+        try:
+            response = httpx.post(
+                f"{API}/internal/worker/{job_id}/heartbeat",
+                headers=headers(),
+                json={"worker_id": WORKER_ID, "lease_token": lease_token},
+                timeout=15,
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            print(f"Heartbeat lost for {job_id}: {exc}", file=sys.stderr, flush=True)
+            lost.set()
+            return
+
+
+def process_job(job: dict):
+    job_id = job["id"]
+    token = job["lease_token"]
+    OUTPUTS.mkdir(parents=True, exist_ok=True)
+    out = OUTPUTS / f"{job_id}.mp4"
+    request_data = {
+        "prompt": job["prompt"],
+        "duration_seconds": job["duration_seconds"],
+        "resolution": job["resolution"],
+        "seed": int(job_id.replace("-", "")[:8], 16),
+    }
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8",
+                                     delete=False) as request_file:
+        json.dump(request_data, request_file)
+        request_path = Path(request_file.name)
+    stop, lost = threading.Event(), threading.Event()
+    heartbeat = threading.Thread(
+        target=heartbeat_loop, args=(job_id, token, stop, lost), daemon=True
+    )
+    heartbeat.start()
+    command = [
+        sys.executable, "-m", "torch.distributed.run",
+        "--standalone", "--nnodes=1", "--nproc_per_node=1",
+        str(ROOT / "backend" / "worker" / "longcat_inference.py"),
+        "--source-dir", str(SOURCE),
+        "--checkpoint-dir", str(CHECKPOINTS),
+        "--request-json", str(request_path),
+        "--output-file", str(out),
+    ]
+    try:
+        proc = subprocess.Popen(command, cwd=ROOT)
+        while proc.poll() is None:
+            if lost.wait(2):
+                proc.terminate()
+                try:
+                    proc.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                raise RuntimeError("Worker lease lost; generation was stopped.")
+        if proc.returncode != 0:
+            raise RuntimeError(f"LongCat process exited with code {proc.returncode}.")
+        if not out.is_file() or out.stat().st_size < 16:
+            raise RuntimeError("LongCat output MP4 is missing or empty.")
+        with out.open("rb") as media:
+            if media.read(16)[4:8] != b"ftyp":
+                raise RuntimeError("LongCat output is not an MP4 container.")
+        with out.open("rb") as media:
+            response = httpx.post(
+                f"{API}/internal/worker/{job_id}/artifact",
+                headers=headers(),
+                data={"worker_id": WORKER_ID, "lease_token": token},
+                files={"video": (out.name, media, "video/mp4")},
+                timeout=600,
+            )
+        response.raise_for_status()
+        print(f"Job {job_id} completed: {response.json().get('artifact_url')}", flush=True)
+    except Exception as exc:
+        try:
+            httpx.post(
+                f"{API}/internal/worker/{job_id}/fail",
+                headers=headers(),
+                json={"worker_id": WORKER_ID, "lease_token": token, "error": str(exc)[:900]},
+                timeout=15,
+            )
+        except Exception:
+            pass
+        print(f"Job {job_id} failed: {exc}", file=sys.stderr, flush=True)
+    finally:
+        stop.set()
+        heartbeat.join(timeout=3)
+        request_path.unlink(missing_ok=True)
+
+
+def main():
+    print(f"Viral Factory worker {WORKER_ID} -> {API}", flush=True)
+    print(f"LongCat source: {SOURCE}", flush=True)
+    print(f"LongCat checkpoints: {CHECKPOINTS}", flush=True)
+    while True:
+        try:
+            response = httpx.post(
+                f"{API}/internal/worker/claim",
+                headers=headers(),
+                json={"worker_id": WORKER_ID},
+                timeout=20,
+            )
+            response.raise_for_status()
+            job = response.json().get("job")
+            if job:
+                process_job(job)
+            else:
+                time.sleep(5)
+        except KeyboardInterrupt:
+            print("Worker stopped by operator.", flush=True)
+            return
+        except Exception as exc:
+            print(f"Worker polling error: {exc}", file=sys.stderr, flush=True)
+            time.sleep(10)
+
+
+if __name__ == "__main__":
+    main()

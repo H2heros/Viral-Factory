@@ -1,42 +1,49 @@
-# LongCat one-shot worker adapter
+# Worker GPU LongCat — exécution continue
 
-This is the first inference adapter for the official LongCat-Video submodule. It imports the upstream pipeline at runtime; it does not copy or modify upstream source.
+Le worker est volontairement séparé de l'API et ne doit être lancé que sur une machine dont le propriétaire accepte l'utilisation du GPU.
 
-## Prerequisites
+## 1. Préparer le modèle
 
-- Linux with a compatible NVIDIA GPU, CUDA driver/runtime, and enough VRAM for the selected LongCat checkpoint.
-- Python environment compatible with the upstream pinned revision.
-- Initialize the submodule: `git submodule update --init --recursive`.
-- Download official model checkpoints separately. The checkpoint directory must contain `tokenizer/`, `text_encoder/`, `vae/`, `scheduler/`, and `dit/`.
-- Install the upstream `engine/LongCat-Video/requirements.txt` in a dedicated environment, following the official upstream instructions.
-
-The upstream demo uses PyTorch distributed/NCCL, BF16 model components, 480p output, 93 frames and 50 inference steps. This adapter currently supports one visible GPU and uses those conservative upstream demo settings. Actual VRAM fit and runtime must be measured on the target machine.
-
-## Run one inference
-
-From the repository root, create a request file:
-
-```json
-{"prompt":"A cinematic aerial shot of a small sailboat crossing a calm turquoise sea at sunrise","seed":42}
-```
-
-Then run:
+À la racine du dépôt, initialiser le sous-module et télécharger les checkpoints officiels :
 
 ```bash
-torchrun --standalone --nnodes=1 --nproc_per_node=1 \
-  backend/worker/longcat_inference.py \
-  --source-dir engine/LongCat-Video \
-  --checkpoint-dir weights/LongCat-Video \
-  --request-json request.json \
-  --output-file outputs/first-test.mp4
+git submodule update --init --recursive
+python -m pip install -r engine/LongCat-Video/requirements.txt
+pip install httpx
+huggingface-cli download meituan-longcat/LongCat-Video --local-dir ./weights/LongCat-Video
 ```
 
-The script exits with a clear error if source, checkpoint components, CUDA, or request data are missing. It prints `VIDEO_OUTPUT=...` only after a non-empty MP4 is written.
+Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel. Le modèle exige une machine NVIDIA compatible BF16 et suffisamment de VRAM. L'installation doit être faite dans un environnement Python isolé.
 
-## Limitations
+## 2. Démarrer l'API locale
 
-- This is a one-shot GPU inference adapter, not yet a continuously running queue worker.
-- It does not upload output files or call the API's worker completion endpoint.
-- It currently emits the upstream demo's 93-frame 480p clip; the API duration field is not yet mapped to arbitrary frame counts.
-- No generation has been claimed as tested in this repository until a compatible GPU run produces and validates an MP4.
-- Do not expose a worker machine or worker secret to untrusted clients.
+```bash
+cd backend
+python -m pip install -r requirements.txt
+export VIRAL_FACTORY_WORKER_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export VIRAL_FACTORY_DB_PATH="../data/viral-factory.sqlite3"
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Conserver la même clé worker dans le terminal du worker. Ne jamais mettre cette clé dans le navigateur ou l'application cliente.
+
+## 3. Démarrer le worker
+
+Depuis la racine du dépôt, dans le même environnement CUDA/Python :
+
+```bash
+export VIRAL_FACTORY_API_URL=http://127.0.0.1:8000
+export VIRAL_FACTORY_WORKER_KEY="LA_MEME_CLE"
+export VIRAL_FACTORY_WORKER_ID=ma-machine-gpu
+python backend/worker/worker.py
+```
+
+Le worker réclame les tâches, renouvelle son bail, lance uniquement le script LongCat fixe, vérifie le MP4, puis l'envoie à l'API locale. Ctrl+C arrête le worker. Il n'exécute jamais une commande reçue depuis le client.
+
+## Limites actuelles
+
+- Un seul GPU visible par worker.
+- 480p uniquement ; le mode 720p n'est pas activé dans cette première intégration.
+- Le ratio d'affichage est géré côté studio, mais LongCat T2V utilise actuellement son format de génération 832×480.
+- Le modèle n'est pas inclus dans Git et son téléchargement est volumineux.
+- Aucun test de génération n'est revendiqué avant une exécution réelle sur GPU.

@@ -1,7 +1,12 @@
 import hmac
 import os
+import re
+import tempfile
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from .schemas import (
     HealthView, JobCreate, JobView, WorkerClaim, WorkerLease,
@@ -9,11 +14,18 @@ from .schemas import (
 )
 from .store import InvalidTransition, JobNotFound, LeaseInvalid, job_store
 
+ROOT = Path(__file__).resolve().parents[2]
+FRONTEND = ROOT / "frontend"
+ARTIFACTS = Path(os.getenv("VIRAL_FACTORY_ARTIFACT_DIR", str(ROOT / "artifacts"))).resolve()
+MAX_VIDEO_BYTES = 300 * 1024 * 1024
+
 app = FastAPI(
     title="Viral Factory API",
-    version="0.2.0",
-    description="Job orchestration prototype. Video inference is not connected yet.",
+    version="0.3.0",
+    description="Local-first video creation studio and worker orchestration.",
 )
+if FRONTEND.is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")
 
 
 def check_api_key(x_api_key: str | None = Header(default=None)) -> None:
@@ -38,11 +50,20 @@ def lease_error(exc: Exception):
     raise HTTPException(status_code=409, detail=str(exc))
 
 
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def studio():
+    index = FRONTEND / "index.html"
+    if not index.is_file():
+        raise HTTPException(status_code=503, detail="Studio files are missing")
+    return index.read_text(encoding="utf-8")
+
+
 @app.get("/health", response_model=HealthView)
 def health() -> HealthView:
     return HealthView(
-        status="ok", service="viral-factory-api", generation_ready=False,
-        note="SQLite job orchestration is available; no GPU inference adapter is connected.",
+        status="ok", service="viral-factory-local",
+        generation_ready=False,
+        note="API and local studio are available. Generation requires a separately started, compatible GPU worker and official checkpoints.",
     )
 
 
@@ -59,6 +80,20 @@ def get_job(job_id: str) -> JobView:
         return JobView(**job_store.get(job_id))
     except JobNotFound:
         raise HTTPException(status_code=404, detail="Job not found")
+
+
+@app.get("/v1/jobs/{job_id}/video", dependencies=[Depends(check_api_key)])
+def get_video(job_id: str):
+    try:
+        job = job_store.get(job_id)
+    except JobNotFound:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job["status"].value != "succeeded" or not job.get("artifact_path"):
+        raise HTTPException(status_code=404, detail="Video is not available")
+    path = Path(job["artifact_path"]).resolve()
+    if not path.is_relative_to(ARTIFACTS) or not path.is_file():
+        raise HTTPException(status_code=404, detail="Video file is missing")
+    return FileResponse(path, media_type="video/mp4", filename=f"viral-factory-{job_id}.mp4")
 
 
 @app.post("/v1/jobs/{job_id}/cancel", response_model=JobView,
@@ -89,6 +124,55 @@ def worker_heartbeat(job_id: str, payload: WorkerLease):
         return job_store.heartbeat(job_id, payload.worker_id, payload.lease_token)
     except (JobNotFound, LeaseInvalid) as exc:
         lease_error(exc)
+
+
+@app.post("/internal/worker/{job_id}/artifact", response_model=JobView,
+          dependencies=[Depends(check_worker_key)])
+async def worker_upload_artifact(
+    job_id: str,
+    worker_id: str = Form(...),
+    lease_token: str = Form(...),
+    video: UploadFile = File(...),
+):
+    if not re.fullmatch(r"[0-9a-fA-F-]{36}", job_id):
+        raise HTTPException(status_code=400, detail="Invalid job identifier")
+    if video.content_type not in {"video/mp4", "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="Only MP4 uploads are accepted")
+    try:
+        job_store._check_lease(job_id, worker_id, lease_token)
+    except (JobNotFound, LeaseInvalid) as exc:
+        lease_error(exc)
+
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    target = (ARTIFACTS / f"{job_id}.mp4").resolve()
+    if not target.is_relative_to(ARTIFACTS):
+        raise HTTPException(status_code=400, detail="Invalid artifact path")
+    fd, temp_name = tempfile.mkstemp(prefix=f"{job_id}-", suffix=".part", dir=ARTIFACTS)
+    size = 0
+    prefix = b""
+    try:
+        with os.fdopen(fd, "wb") as out:
+            while chunk := await video.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_VIDEO_BYTES:
+                    raise HTTPException(status_code=413, detail="MP4 exceeds 300 MB")
+                if len(prefix) < 16:
+                    prefix += chunk[:16 - len(prefix)]
+                out.write(chunk)
+        if size < 16 or prefix[4:8] != b"ftyp":
+            raise HTTPException(status_code=422, detail="Uploaded file is not a valid MP4 container")
+        os.replace(temp_name, target)
+        result = job_store.finish(
+            job_id, worker_id, lease_token,
+            f"/v1/jobs/{job_id}/video", str(target),
+        )
+        return JobView(**result)
+    except Exception:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+        raise
+    finally:
+        await video.close()
 
 
 @app.post("/internal/worker/{job_id}/complete", response_model=JobView,

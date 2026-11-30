@@ -25,7 +25,7 @@ def _utc(value: str | None):
 
 
 class JobStore:
-    """SQLite-backed job store with atomic worker claims and expiring leases."""
+    """SQLite job store with atomic worker claims and expiring leases."""
 
     def __init__(self, database_path: str | None = None) -> None:
         self.database_path = database_path or os.getenv(
@@ -36,25 +36,22 @@ class JobStore:
             self.database_path, check_same_thread=False, timeout=30
         )
         self._db.row_factory = sqlite3.Row
-        self._db.execute("PRAGMA journal_mode=WAL")
+        if self.database_path != ":memory:":
+            self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self._db.execute("""
             CREATE TABLE IF NOT EXISTS jobs (
-                id TEXT PRIMARY KEY,
-                status TEXT NOT NULL,
-                prompt TEXT NOT NULL,
-                duration_seconds INTEGER NOT NULL,
-                aspect_ratio TEXT NOT NULL,
-                resolution TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                error TEXT,
-                worker_id TEXT,
-                lease_token TEXT,
-                lease_expires_at REAL,
-                artifact_url TEXT
+                id TEXT PRIMARY KEY, status TEXT NOT NULL, prompt TEXT NOT NULL,
+                duration_seconds INTEGER NOT NULL, aspect_ratio TEXT NOT NULL,
+                resolution TEXT NOT NULL, created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL, error TEXT, worker_id TEXT,
+                lease_token TEXT, lease_expires_at REAL, artifact_url TEXT,
+                artifact_path TEXT
             )
         """)
+        columns = {row["name"] for row in self._db.execute("PRAGMA table_info(jobs)")}
+        if "artifact_path" not in columns:
+            self._db.execute("ALTER TABLE jobs ADD COLUMN artifact_path TEXT")
         self._db.execute(
             "CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs(status, created_at)"
         )
@@ -73,8 +70,7 @@ class JobStore:
         return item
 
     def create(self, request: JobCreate) -> dict:
-        now = self._now()
-        job_id = str(uuid4())
+        now, job_id = self._now(), str(uuid4())
         with self._lock:
             self._db.execute(
                 """INSERT INTO jobs
@@ -115,12 +111,10 @@ class JobStore:
             return int(row["n"])
 
     def claim(self, worker_id: str, lease_seconds: int = 120) -> dict | None:
-        now = time.time()
-        token = uuid4().hex
+        now, token = time.time(), uuid4().hex
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
-                # A worker crash returns its expired job to the queue.
                 self._db.execute(
                     """UPDATE jobs SET status=?, worker_id=NULL, lease_token=NULL,
                     lease_expires_at=NULL, updated_at=?
@@ -135,12 +129,14 @@ class JobStore:
                     self._db.commit()
                     return None
                 job_id = row["id"]
-                self._db.execute(
+                cur = self._db.execute(
                     """UPDATE jobs SET status=?, worker_id=?, lease_token=?,
                     lease_expires_at=?, updated_at=? WHERE id=? AND status=?""",
                     (JobStatus.RUNNING.value, worker_id, token, now + lease_seconds,
                      self._now(), job_id, JobStatus.QUEUED.value),
                 )
+                if cur.rowcount != 1:
+                    raise InvalidTransition("Job was claimed concurrently")
                 self._db.commit()
                 job = self.get(job_id)
                 job["lease_token"] = token
@@ -175,13 +171,13 @@ class JobStore:
             return {"job_id": job_id, "lease_expires_at": expiry}
 
     def finish(self, job_id: str, worker_id: str, lease_token: str,
-               artifact_url: str) -> dict:
+               artifact_url: str, artifact_path: str | None = None) -> dict:
         with self._lock:
             self._check_lease(job_id, worker_id, lease_token)
             self._db.execute(
-                """UPDATE jobs SET status=?, artifact_url=?, updated_at=?,
+                """UPDATE jobs SET status=?, artifact_url=?, artifact_path=?, updated_at=?,
                 worker_id=NULL, lease_token=NULL, lease_expires_at=NULL WHERE id=?""",
-                (JobStatus.SUCCEEDED.value, artifact_url, self._now(), job_id),
+                (JobStatus.SUCCEEDED.value, artifact_url, artifact_path, self._now(), job_id),
             )
             self._db.commit()
             return self.get(job_id)

@@ -1,8 +1,4 @@
-"""One-shot LongCat text-to-video inference adapter.
-
-Run with torchrun (one process / one GPU for the first proof of concept).
-The upstream LongCat source remains an untouched Git submodule.
-"""
+"""One-shot LongCat text-to-video inference adapter for a single CUDA GPU."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +6,6 @@ import json
 import os
 import sys
 from pathlib import Path
-
 
 NEGATIVE_PROMPT = (
     "overexposed, static, blurred details, subtitles, paintings, low quality, "
@@ -30,11 +25,8 @@ def parse_args():
 
 def main() -> int:
     args = parse_args()
-    source_dir = args.source_dir.resolve()
-    checkpoint_dir = args.checkpoint_dir.resolve()
-    request_file = args.request_json.resolve()
-    output_file = args.output_file.resolve()
-
+    source_dir, checkpoint_dir = args.source_dir.resolve(), args.checkpoint_dir.resolve()
+    request_file, output_file = args.request_json.resolve(), args.output_file.resolve()
     if not source_dir.is_dir() or not (source_dir / "longcat_video").is_dir():
         raise SystemExit("LongCat source directory is missing or invalid.")
     if not checkpoint_dir.is_dir():
@@ -42,21 +34,25 @@ def main() -> int:
     for component in ("tokenizer", "text_encoder", "vae", "scheduler", "dit"):
         if not (checkpoint_dir / component).is_dir():
             raise SystemExit(f"Checkpoint component is missing: {component}")
-    if not request_file.is_file():
-        raise SystemExit("Request JSON file does not exist.")
-
     try:
         request = json.loads(request_file.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Cannot read request JSON: {exc}") from exc
-    prompt = request.get("prompt") if isinstance(request, dict) else None
+    if not isinstance(request, dict):
+        raise SystemExit("Request must be a JSON object.")
+    prompt = request.get("prompt")
     if not isinstance(prompt, str) or not 8 <= len(prompt.strip()) <= 4000:
-        raise SystemExit("Request prompt must contain between 8 and 4000 characters.")
-
+        raise SystemExit("Prompt must contain between 8 and 4000 characters.")
+    duration = request.get("duration_seconds", 6)
+    if not isinstance(duration, int) or not 3 <= duration <= 9:
+        raise SystemExit("duration_seconds must be an integer from 3 to 9.")
+    if request.get("resolution", "480p") != "480p":
+        raise SystemExit("This first GPU adapter supports 480p only.")
+    # LongCat uses temporal lengths of 4n+1; 15 fps keeps clips close to the requested duration.
+    num_frames = 4 * round((duration * 15 - 1) / 4) + 1
     output_file.parent.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(source_dir))
 
-    # Heavy upstream imports happen only on the opted-in GPU worker.
     import datetime
     import numpy as np
     import torch
@@ -64,9 +60,7 @@ def main() -> int:
     from transformers import AutoTokenizer, UMT5EncoderModel
     from torchvision.io import write_video
     from longcat_video.pipeline_longcat_video import LongCatVideoPipeline
-    from longcat_video.modules.scheduling_flow_match_euler_discrete import (
-        FlowMatchEulerDiscreteScheduler,
-    )
+    from longcat_video.modules.scheduling_flow_match_euler_discrete import FlowMatchEulerDiscreteScheduler
     from longcat_video.modules.autoencoder_kl_wan import AutoencoderKLWan
     from longcat_video.modules.longcat_video_dit import LongCatVideoTransformer3DModel
     from longcat_video.context_parallel import context_parallel_util
@@ -75,32 +69,26 @@ def main() -> int:
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU is required; CPU generation is not supported.")
     if torch.cuda.device_count() != 1:
-        raise SystemExit("First adapter version requires exactly one visible GPU.")
-
+        raise SystemExit("This initial adapter requires exactly one visible GPU.")
+    if not torch.cuda.is_bf16_supported():
+        raise SystemExit("The selected GPU does not support BF16 required by this checkpoint.")
     initialized_here = False
     if not dist.is_initialized():
         if "RANK" not in os.environ or "WORLD_SIZE" not in os.environ:
-            raise SystemExit(
-                "Launch this adapter with torchrun --standalone --nproc_per_node=1."
-            )
-        dist.init_process_group(
-            backend="nccl", timeout=datetime.timedelta(minutes=90)
-        )
+            raise SystemExit("Launch with torchrun --standalone --nproc_per_node=1.")
+        dist.init_process_group(backend="nccl", timeout=datetime.timedelta(hours=3))
         initialized_here = True
-
     try:
         rank = int(os.environ["RANK"])
         local_rank = rank % torch.cuda.device_count()
         torch.cuda.set_device(local_rank)
-        world_size = dist.get_world_size()
         init_context_parallel(
             context_parallel_size=1, global_rank=dist.get_rank(),
-            world_size=world_size,
+            world_size=dist.get_world_size(),
         )
         cp_split_hw = context_parallel_util.get_optimal_split(
             context_parallel_util.get_cp_size()
         )
-
         tokenizer = AutoTokenizer.from_pretrained(
             str(checkpoint_dir), subfolder="tokenizer", torch_dtype=torch.bfloat16
         )
@@ -126,16 +114,10 @@ def main() -> int:
             int(request.get("seed", 42)) + rank
         )
         frames = pipe.generate_t2v(
-            prompt=prompt.strip(),
-            negative_prompt=NEGATIVE_PROMPT,
-            height=480,
-            width=832,
-            num_frames=93,
-            num_inference_steps=50,
-            guidance_scale=4.0,
-            generator=generator,
+            prompt=prompt.strip(), negative_prompt=NEGATIVE_PROMPT,
+            height=480, width=832, num_frames=num_frames,
+            num_inference_steps=50, guidance_scale=4.0, generator=generator,
         )[0]
-
         if rank == 0:
             video = torch.from_numpy(np.asarray(frames))
             video = (video * 255).clamp(0, 255).to(torch.uint8).cpu()
@@ -144,10 +126,9 @@ def main() -> int:
                 options={"crf": "18"},
             )
             if not output_file.is_file() or output_file.stat().st_size == 0:
-                raise RuntimeError("LongCat returned without a valid output MP4.")
-            print(f"VIDEO_OUTPUT={output_file}")
-        if dist.is_initialized():
-            dist.barrier()
+                raise RuntimeError("LongCat did not produce a non-empty MP4.")
+            print(f"VIDEO_OUTPUT={output_file}", flush=True)
+        dist.barrier()
     finally:
         if initialized_here and dist.is_initialized():
             dist.destroy_process_group()

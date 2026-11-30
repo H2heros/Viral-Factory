@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <title>Viral Factory — Studio</title>
+  <link rel="stylesheet" href="/assets/studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">V</span><span>VIRAL <b>FACTORY</b><small>LOCAL CREATION STUDIO</small></span></a>
+    <div class="top-status"><span class="pulse"></span><span id="api-state">Connexion au studio…</span></div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div class="eyebrow">YOUR IDEA. YOUR VIDEO.</div>
+      <h1>Donne vie à<br><span>tes idées.</span></h1>
+      <p>Décris ta vidéo. Prépare ton format. Lance la génération sur ton propre worker GPU.</p>
+    </section>
+    <section class="workspace">
+      <div class="composer panel">
+        <div class="panel-head"><div><span class="step">01</span><h2>Ton idée</h2></div><span class="tag">TEXT TO VIDEO</span></div>
+        <label for="prompt">Décris la vidéo que tu imagines</label>
+        <textarea id="prompt" maxlength="4000" placeholder="Ex. Une petite voiture rouge traverse une ville futuriste sous la pluie, caméra cinématographique, néons qui se reflètent sur le bitume…"></textarea>
+        <div class="prompt-foot"><span>Sois précis sur le sujet, l'action et l'ambiance.</span><span id="count">0 / 4000</span></div>
+        <div class="controls">
+          <div class="control"><label for="duration">Durée</label><select id="duration"><option value="3">3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option><option value="6" selected>6 secondes</option><option value="7">7 secondes</option><option value="8">8 secondes</option><option value="9">9 secondes</option></select></div>
+          <div class="control"><label for="ratio">Format</label><select id="ratio"><option value="9:16">Vertical · 9:16</option><option value="16:9">Paysage · 16:9</option><option value="1:1">Carré · 1:1</option></select></div>
+          <div class="control"><label>Qualité</label><div class="fixed-value">480p · LongCat</div></div>
+        </div>
+        <button id="generate" class="primary"><span>Créer ma vidéo</span><span class="arrow">↗</span></button>
+        <p class="fineprint">Prototype local · génération uniquement si un worker GPU compatible est démarré.</p>
+      </div>
+      <aside class="preview panel">
+        <div class="panel-head"><div><span class="step">02</span><h2>Ton résultat</h2></div><span class="tag" id="job-state">EN ATTENTE</span></div>
+        <div class="preview-screen" id="preview-screen">
+          <div class="preview-icon">✦</div><strong>Ton prochain buzz commence ici.</strong><span>La vidéo apparaîtra dans cet espace.</span>
+        </div>
+        <div id="progress-wrap" class="progress-wrap hidden"><div class="progress-label"><span id="progress-label">Dans la file d'attente</span><span id="progress-percent">—</span></div><div class="progress-track"><div id="progress-bar"></div></div></div>
+        <div id="error" class="error hidden"></div>
+        <a id="download" class="download hidden" href="#">Télécharger la vidéo <span>↓</span></a>
+      </aside>
+    </section>
+    <section class="bottom-grid">
+      <div class="tip"><span>✧</span><div><b>Un bon prompt fait la différence</b><p>Décris le sujet, son mouvement, le décor, la lumière et le style de caméra.</p></div></div>
+      <div class="tip"><span>⌘</span><div><b>Calcul sur ton matériel</b><p>Le worker utilise un GPU volontaire. Aucun GPU distant payant n'est appelé par ce studio.</p></div></div>
+    </section>
+    <footer><span>VIRAL FACTORY · EXPERIMENTAL BUILD</span><span>Pas de génération fictive : chaque résultat doit provenir d'un vrai rendu.</span></footer>
+  </main>
+  <script src="/assets/studio.js" defer></script>
+</body>
+</html>
