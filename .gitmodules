@@ -1,3 +1,7 @@
 [submodule "engine/LongCat-Video"]
 	path = engine/LongCat-Video
 	url = https://github.com/meituan-longcat/LongCat-Video.git
+
+[submodule "engine/wan/stable-diffusion.cpp"]
+	path = engine/wan/stable-diffusion.cpp
+	url = https://github.com/leejet/stable-diffusion.cpp.git
