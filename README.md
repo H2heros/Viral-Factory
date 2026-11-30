@@ -31,7 +31,11 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000. The API binds to loopback by default in these instructions.
 
-## Local creative assistant\n\nOptional: install Ollama and a local Qwen model to generate a structured video prompt and storyboard without a hosted AI API. See [backend/PLANNER.md](backend/PLANNER.md).\n\n## Prepare and start a GPU worker
+## Local creative assistant
+
+Optional: install Ollama and a local Qwen model to generate a structured video prompt and storyboard without a hosted AI API. See [backend/PLANNER.md](backend/PLANNER.md).
+
+## Prepare and start a GPU worker
 
 See [backend/worker/README.md](backend/worker/README.md). The worker needs a compatible NVIDIA GPU, CUDA/PyTorch environment, the LongCat submodule and separately downloaded official checkpoints. Configure the same `VIRAL_FACTORY_WORKER_KEY` for the API and worker. Never expose this key to the browser.
 

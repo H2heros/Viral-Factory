@@ -25,6 +25,10 @@ Ouvrir http://127.0.0.1:8000. L'adresse loopback évite d'exposer le prototype s
 
 Ne jamais mettre la clé worker dans le navigateur ou dans un APK.
 
+## Assistant créatif local
+
+Voir [PLANNER.md](PLANNER.md) pour installer Ollama et activer le directeur créatif local. Cette fonction est facultative et ne nécessite aucune API LLM hébergée.
+
 ## Worker GPU
 
 Voir [worker/README.md](worker/README.md). Le worker utilise la même clé worker que l'API, réclame les jobs, renouvelle son bail, lance uniquement le script LongCat fixe, vérifie le MP4 et l'envoie au backend.
