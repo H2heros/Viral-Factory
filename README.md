@@ -5,7 +5,7 @@ A local-first prototype for creating short-form videos with an opt-in GPU worker
 ## Current stage
 
 The repository contains:
-- A local browser studio served by FastAPI.
+- A responsive, installable local PWA studio served by FastAPI.
 - SQLite-backed job queue and lease-authenticated worker protocol.
 - A continuous local GPU worker that runs a fixed LongCat adapter, validates and uploads MP4 results.
 - The official Meituan LongCat-Video source linked as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.

@@ -203,3 +203,12 @@ def test_expired_worker_lease_returns_job_to_queue(tmp_path, monkeypatch):
     assert replacement["id"] == job["id"]
     assert replacement["worker_id"] == "worker-new"
     assert replacement["lease_token"] != claim["lease_token"]
+
+
+def test_pwa_manifest_and_service_worker_are_served():
+    manifest = client.get("/manifest.webmanifest")
+    worker = client.get("/sw.js")
+    assert manifest.status_code == 200
+    assert manifest.json()["display"] == "standalone"
+    assert worker.status_code == 200
+    assert 'addEventListener("fetch"' in worker.text
