@@ -30,7 +30,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-      - name: Run API tests
+      - name: Compile backend and worker Python files
+        run: python -m compileall -q backend
+      - name: Run API and worker-protocol tests
         working-directory: backend
         env:
           VIRAL_FACTORY_DB_PATH: ":memory:"
