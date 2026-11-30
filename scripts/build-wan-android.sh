@@ -45,9 +45,8 @@ cmake -S "$ENGINE" -B "$BUILD" -G Ninja \
   -DANDROID_PLATFORM=android-28 \
   -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_FLAGS=-I/usr/include \
   -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
-  -DVulkan_INCLUDE_DIR=/usr/include \
+  -DVulkan_INCLUDE_DIR="$HOST_VULKAN_HEADERS" \
   -DVulkan_LIBRARY="$VULKAN_LIB" \
   -DVulkan_GLSLC_EXECUTABLE="$GLSLC" \
   -DSPIRV-Headers_DIR="$SPIRV_HEADERS_DIR" \
