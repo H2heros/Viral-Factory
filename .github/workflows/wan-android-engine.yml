@@ -9,6 +9,10 @@ on:
       - "scripts/build-wan-android.sh"
       - ".github/workflows/wan-android-engine.yml"
 
+concurrency:
+  group: viral-factory-wan-engine-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
