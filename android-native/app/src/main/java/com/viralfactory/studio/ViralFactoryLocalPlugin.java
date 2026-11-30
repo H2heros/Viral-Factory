@@ -316,7 +316,8 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--video-frames", "17",
                     "--fps", "8",
                     "--vae-tiling",
-                    "--diffusion-fa",
+                    "--fa",
+                    "--vae-conv-direct",
                     "--backend", "diffusion=vulkan0,te=cpu,vae=cpu",
                     "--params-backend", "disk",
                     "-o", output.getAbsolutePath()
