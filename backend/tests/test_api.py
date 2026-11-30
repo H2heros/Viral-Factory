@@ -358,10 +358,10 @@ def test_audio_finalizer_leaves_video_untouched_when_audio_not_requested(monkeyp
     assert video.read_bytes() == original
 
 
-def test_list_recent_jobs_is_newest_first_and_bounded():
+def test_list_recent_jobs_is_newest_first_and_bounded(monkeypatch):
     import app.main as main_module
     store = JobStore(":memory:")
-    main_module.job_store = store
+    monkeypatch.setattr(main_module, "job_store", store)
     first = client.post("/v1/jobs", json={"prompt": "A small boat crosses a blue ocean"}).json()
     second = client.post("/v1/jobs", json={"prompt": "A red kite flies over a green field"}).json()
     response = client.get("/v1/jobs?limit=1")
