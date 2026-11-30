@@ -1,14 +1,16 @@
-name: Backend tests
+name: Backend and studio checks
 
 on:
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - "frontend/**"
       - ".github/workflows/backend-tests.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "frontend/**"
       - ".github/workflows/backend-tests.yml"
 
 permissions:
@@ -32,7 +34,9 @@ jobs:
           pip install -r backend/requirements.txt
       - name: Compile backend and worker Python files
         run: python -m compileall -q backend
-      - name: Validate studio JavaScript\n        run: node --check frontend/assets/studio.js\n      - name: Run API and worker-protocol tests
+      - name: Validate studio JavaScript
+        run: node --check frontend/assets/studio.js
+      - name: Run API and worker-protocol tests
         working-directory: backend
         env:
           VIRAL_FACTORY_DB_PATH: ":memory:"
