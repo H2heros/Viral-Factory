@@ -30,6 +30,10 @@ if [[ -z "$SPIRV_HEADERS_DIR" ]]; then
   echo "SPIRV-Headers CMake package not found; install the spirv-headers package" >&2
   exit 2
 fi
+if [[ ! -f /usr/include/vulkan/vulkan.hpp ]]; then
+  echo "Vulkan-Hpp not found at /usr/include/vulkan/vulkan.hpp; install libvulkan-dev" >&2
+  exit 2
+fi
 
 BUILD="$ROOT/build/wan-android-arm64-vulkan"
 cmake -S "$ENGINE" -B "$BUILD" -G Ninja \
@@ -39,7 +43,7 @@ cmake -S "$ENGINE" -B "$BUILD" -G Ninja \
   -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
-  -DVulkan_INCLUDE_DIR="$SYSROOT/usr/include" \
+  -DVulkan_INCLUDE_DIR=/usr/include \
   -DVulkan_LIBRARY="$VULKAN_LIB" \
   -DVulkan_GLSLC_EXECUTABLE="$GLSLC" \
   -DSPIRV-Headers_DIR="$SPIRV_HEADERS_DIR" \
