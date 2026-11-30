@@ -97,6 +97,14 @@ public class ViralFactoryLocalPlugin extends Plugin {
         try { return model.sha.equals(sha256(file)); } catch (Exception e) { return false; }
     }
 
+    private boolean modelFilesPresent() {
+        for (ModelFile model : MODELS) {
+            File file = new File(modelDir(), model.name);
+            if (!file.isFile() || file.length() != model.bytes) return false;
+        }
+        return true;
+    }
+
     private boolean allModelsValid() {
         for (ModelFile model : MODELS) if (!modelValid(model)) return false;
         return true;
@@ -109,7 +117,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
         long available = dir.getUsableSpace();
         result.put("engineBundled", assetEngineAvailable());
         result.put("engineInstalled", binaryFile().isFile() && binaryFile().canExecute());
-        result.put("modelsReady", allModelsValid());
+        result.put("modelsReady", modelFilesPresent());
         result.put("modelsTotalBytes", MODEL_PACK_BYTES);
         result.put("availableBytes", available);
         result.put("unmeteredNetwork", hasUnmeteredNetwork());
@@ -201,7 +209,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     completedBefore += model.bytes;
                     emitDownload(model.name, completedBefore, MODEL_PACK_BYTES, "verified");
                 }
-                notifyListeners("modelDownloadComplete", new JSObject().put("modelsReady", allModelsValid()));
+                notifyListeners("modelDownloadComplete", new JSObject().put("modelsReady", modelFilesPresent()));
             } catch (Exception e) {
                 notifyListeners("modelDownloadError", new JSObject().put("message", e.getMessage()));
             } finally {
@@ -271,15 +279,16 @@ public class ViralFactoryLocalPlugin extends Plugin {
             call.reject("Le prompt doit contenir entre 8 et 3500 caractères.");
             return;
         }
-        if (!binaryFile().isFile() || !allModelsValid()) {
+        if (!binaryFile().isFile() || !modelFilesPresent()) {
             generating.set(false);
-            call.reject("Installe d'abord le moteur et vérifie les trois fichiers du modèle.");
+            call.reject("Installe d'abord le moteur et télécharge les trois fichiers du modèle.");
             return;
         }
         executor.execute(() -> {
             File output = outputFile();
             if (output.exists()) output.delete();
             try {
+                if (!allModelsValid()) throw new Exception("Le contrôle SHA-256 des modèles a échoué. Supprime les modèles et télécharge-les à nouveau.");
                 File models = modelDir();
                 String diffusion = new File(models, MODELS[0].name).getAbsolutePath();
                 String textEncoder = new File(models, MODELS[1].name).getAbsolutePath();
