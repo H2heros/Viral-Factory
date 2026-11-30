@@ -331,7 +331,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--cfg-scale", "6",
                     "--sampling-method", "euler",
                     "--steps", "8",
-                    "--flow-shift", "8",
+                    "--flow-shift", "3.0",
                     "-W", "416",
                     "-H", "240",
                     "--video-frames", String.valueOf(frames),
