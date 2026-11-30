@@ -45,6 +45,8 @@ if($("engine")){
         :"LongCat nécessite un worker GPU personnel compatible.");
     $("quality-label").textContent=local?"Test local · 416×240":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
     $("duration").disabled=local;
+    $("ratio").disabled=local;
+    $("generate").disabled=local?$("generate").disabled:false;
     $("voiceover-wrap").classList.toggle("hidden",local);
     if(local)refreshLocalStatus();
   };
@@ -63,7 +65,8 @@ if(localPlugin){
     await refreshLocalStatus();
     $("local-engine-status").textContent+="\\nTous les modèles ont passé le contrôle SHA-256.";
   });
-  localPlugin.addListener("modelDownloadError",p=>showError("Téléchargement des modèles : "+p.message));
+  localPlugin.addListener("modelDownloadError",async p=>{showError("Téléchargement des modèles : "+p.message);await refreshLocalStatus();});
+  localPlugin.addListener("modelDownloadState",async p=>{if(!p.running)await refreshLocalStatus();});
   localPlugin.addListener("localGenerationLog",p=>{
     $("progress-label").textContent=(p.message||"Rendu local").slice(0,110);
   });
