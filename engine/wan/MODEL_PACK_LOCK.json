@@ -1,0 +1,38 @@
+{
+  "id": "wan2.1-t2v-1.3b-calibrated-q4-v1",
+  "source": "off-grid-ai/Wan2.1-T2V-1.3B-GGUF + off-grid-ai/Video-Companions-GGUF",
+  "license": "Apache-2.0",
+  "totalBytes": 4725021654,
+  "files": [
+    {
+      "path": "Wan2.1-T2V-1.3B-calibrated-Q4_K_S.gguf",
+      "bytes": 816061024,
+      "sha256": "82788a4a3ce6e206edd3e8e5fe512b2a75344a3d272d80f07cd4e48b60b7aaf7",
+      "repository": "off-grid-ai/Wan2.1-T2V-1.3B-GGUF"
+    },
+    {
+      "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+      "bytes": 3655145312,
+      "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+      "repository": "off-grid-ai/Video-Companions-GGUF"
+    },
+    {
+      "path": "wan_2.1_vae.safetensors",
+      "bytes": 253815318,
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "repository": "off-grid-ai/Video-Companions-GGUF"
+    }
+  ],
+  "profile": {
+    "width": 416,
+    "height": 240,
+    "fps": 8,
+    "frames": 17,
+    "steps": 8,
+    "cfgScale": 6,
+    "samplingMethod": "euler",
+    "flowShift": 8,
+    "negativePromptRequired": true
+  },
+  "status": "model pack selected; not downloaded or tested on Xiaomi 15T Pro"
+}
