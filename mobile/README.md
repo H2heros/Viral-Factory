@@ -1,8 +1,8 @@
 # Android test app
 
-This repository builds a private debug APK with Capacitor. It is a mobile client for a Viral Factory backend running on a separate computer with the compatible GPU; it does not run LongCat on the Android phone.
+This repository builds a private debug APK with Capacitor. It currently provides the studio UI, the hosted LTX-2.5 test path, and a native Vulkan/device capability probe. The local Wan2.1 video engine is not yet packaged or enabled; LongCat remains a separate GPU-worker path.
 
-## Build
+## Native Vulkan probe\n\nThe APK includes `ViralFactoryDevicePlugin`, which reports the Android device, RAM/storage/thermal state and the Vulkan physical-device name, API/driver versions, compute queues and memory heaps. Use the **Analyser ce téléphone** panel. This is diagnostic only and does not start a video render.\n\n## Build
 
 The GitHub Actions workflow "Android debug APK" creates a debug APK on pushes that change the studio or Capacitor configuration. Download the artifact named viral-factory-android-debug from the workflow run. The APK is for private testing, not Play Store release.
 
@@ -17,4 +17,4 @@ The GitHub Actions workflow "Android debug APK" creates a debug APK on pushes th
 
 The backend rejects requests from other devices when VIRAL_FACTORY_API_KEY is unset. Do not use an open or untrusted Wi-Fi network: this test setup uses local HTTP, not TLS. Do not forward port 8000 to the public internet.
 
-This private debug APK explicitly allows HTTP mixed content only to reach the user-selected LAN backend during testing. Do not reuse this network setting for a public or production release; production must use HTTPS and remove the cleartext/mixed-content allowances.\n\nThe APK does not contain model weights, a GPU runtime, or a backend server. Those stay on the GPU computer. The phone is only the user interface.
+This private debug APK explicitly allows HTTP mixed content only to reach the user-selected LAN backend during testing. Do not reuse this network setting for a public or production release; production must use HTTPS and remove the cleartext/mixed-content allowances.\n\nThe current APK does not yet contain the Wan video runtime or model weights. The native Vulkan probe is bundled, but a successful Vulkan device enumeration is not proof that the Wan inference shaders work. The next acceptance test is a real offline MP4 render on the Xiaomi 15T Pro.
