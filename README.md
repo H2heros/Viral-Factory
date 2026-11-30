@@ -1,57 +1,49 @@
 # Viral Factory
 
-Viral Factory is an open-source-oriented project for creating short-form videos through a guided creative workflow.
+A local-first prototype for creating short-form videos with an opt-in GPU worker.
 
-## Project status
+## Current stage
 
-**Stage: tested orchestration backend + first LongCat inference adapter.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
+The repository contains:
+- A local browser studio served by FastAPI.
+- SQLite-backed job queue and lease-authenticated worker protocol.
+- A continuous local GPU worker that runs a fixed LongCat adapter, validates and uploads MP4 results.
+- The official Meituan LongCat-Video source linked as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
 
-The backend validates and stores video jobs in SQLite and exposes authenticated worker claim/lease/heartbeat/completion/failure endpoints. GitHub Actions passes the backend test suite. A one-shot LongCat adapter now invokes the official pipeline with a caller-provided prompt rather than the sample prompt hard-coded in upstream's demo. It has **not yet been run on a compatible GPU**. Model weights are not installed, and there is no deployed service or mobile app.
+**Important:** this is still a private test prototype. No public deployment has been performed. The LongCat adapter has not yet been executed on a compatible GPU with the official model weights, so a successful real video generation is not yet demonstrated. 720p is disabled; the first inference target is 480p.
 
-## Get the source
+## Clone
 
 ```bash
 git clone --recurse-submodules https://github.com/H2heros/Viral-Factory.git
 cd Viral-Factory
 ```
 
-If you already cloned without submodules:
+## Run the local studio
 
 ```bash
-git submodule update --init --recursive
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Backend and GPU adapter
+Open http://127.0.0.1:8000. The API binds to loopback by default in these instructions.
 
-- API and worker lease protocol: [backend/README.md](backend/README.md)
-- One-shot LongCat inference: [backend/worker/README.md](backend/worker/README.md)
-- Architecture and distributed-compute safeguards: [docs/architecture.md](docs/architecture.md)
+## Prepare and start a GPU worker
 
-The API uses SQLite for a single-node prototype. Set `VIRAL_FACTORY_WORKER_KEY` before enabling worker routes; set `VIRAL_FACTORY_API_KEY` to protect client API routes. Never expose the worker key in a browser or mobile app.
+See [backend/worker/README.md](backend/worker/README.md). The worker needs a compatible NVIDIA GPU, CUDA/PyTorch environment, the LongCat submodule and separately downloaded official checkpoints. Configure the same `VIRAL_FACTORY_WORKER_KEY` for the API and worker. Never expose this key to the browser.
 
-## Direction
+## Tests
 
-- Keep the creative assistant, workflow orchestration, generation engine, and export pipeline as separate components.
-- Use the official upstream engine as a dependency; do not rewrite or silently modify its source.
-- Keep upstream attribution and review code, model-weight, and dependency licenses separately.
-- Never promise unlimited free generation until compute capacity, operating costs, abuse controls, and queue behaviour have been measured.
-- Prefer a local or volunteer-worker prototype for early experiments; workers must be opt-in, transparent, and revocable.
+```bash
+cd backend
+python -m pytest -q
+```
 
-## Planned components
+## Project boundaries
 
-1. **Creative planner** — turns the user's idea into a structured brief, scenes, prompts, and shot plan.
-2. **Workflow API** — validates requests, tracks jobs, and coordinates stages.
-3. **Generation adapter** — a replaceable interface to LongCat-Video or another reviewed engine.
-4. **Worker runtime** — runs generation on explicitly available hardware.
-5. **Assembler/exporter** — validates generated media and produces a final video.
-6. **Client application** — submits ideas, displays progress, and previews results.
+The planner, UI, orchestration API, engine adapter, worker, and artifact delivery remain separate. The project does not promise unlimited free generation: volunteer GPU availability, queue delays, bandwidth, storage, electricity, moderation, and support all have costs.
 
-## First generation milestone
-
-Run one real text-to-video inference on a compatible GPU, validate the MP4, record model revision, GPU/VRAM, runtime, failure rate, and energy/cost. The official upstream quick start uses a PyTorch distributed launch and separately downloaded checkpoints. See the [official LongCat repository](https://github.com/meituan-longcat/LongCat-Video).
-
-## Third-party components and licenses
-
-LongCat-Video's upstream repository includes an MIT license (copyright Meituan, 2025). Its model card also states that the model weights are released under MIT. Preserve the upstream license and copyright notice when redistributing covered code or weights. Review current upstream notices and all third-party dependency licenses before shipping.
-
-The Viral Factory project itself does not yet declare a project-wide license. Third-party projects retain their own licenses.
+See [docs/architecture.md](docs/architecture.md) for implemented scope, limitations, and the first GPU validation plan.

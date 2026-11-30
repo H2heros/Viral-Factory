@@ -27,3 +27,7 @@ generated/
 .DS_Store
 .idea/
 .vscode/
+
+# Local runtime data
+artifacts/
+data/

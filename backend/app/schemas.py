@@ -15,7 +15,7 @@ class JobCreate(BaseModel):
     prompt: str = Field(min_length=8, max_length=4000)
     duration_seconds: int = Field(default=9, ge=3, le=9)
     aspect_ratio: str = Field(default="9:16", pattern=r"^(9:16|16:9|1:1)$")
-    resolution: str = Field(default="480p", pattern=r"^(480p|720p)$")
+    resolution: str = Field(default="480p", pattern=r"^480p$")
     model_config = {"extra": "forbid"}
 
 

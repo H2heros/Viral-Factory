@@ -124,3 +124,67 @@ def test_worker_api_rejects_wrong_secret(monkeypatch):
         headers={"X-Worker-Key": "wrong-secret"},
     )
     assert response.status_code == 401
+
+
+def test_studio_home_is_served():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "VIRAL FACTORY" in response.text
+    assert "/assets/studio.js" in response.text
+
+
+def test_worker_uploads_mp4_and_client_can_download(monkeypatch, tmp_path):
+    import app.main as main_module
+    monkeypatch.setattr(
+        main_module, "job_store", JobStore(str(tmp_path / "artifact-jobs.sqlite3"))
+    )
+    monkeypatch.setattr(main_module, "ARTIFACTS", tmp_path / "artifacts")
+    monkeypatch.setenv("VIRAL_FACTORY_WORKER_KEY", "upload-worker-secret")
+    created = client.post("/v1/jobs", json={
+        "prompt": "A cinematic train moves through a mountain valley at sunrise"
+    })
+    job_id = created.json()["id"]
+    headers = {"X-Worker-Key": "upload-worker-secret"}
+    claim = client.post(
+        "/internal/worker/claim",
+        json={"worker_id": "worker-upload"},
+        headers=headers,
+    ).json()["job"]
+    fake_mp4 = b"\\x00\\x00\\x00\\x18ftypisom\\x00\\x00\\x02\\x00"
+    uploaded = client.post(
+        f"/internal/worker/{job_id}/artifact",
+        headers=headers,
+        data={"worker_id": "worker-upload", "lease_token": claim["lease_token"]},
+        files={"video": ("sample.mp4", fake_mp4, "video/mp4")},
+    )
+    assert uploaded.status_code == 200
+    assert uploaded.json()["status"] == "succeeded"
+    video = client.get(f"/v1/jobs/{job_id}/video")
+    assert video.status_code == 200
+    assert video.content == fake_mp4
+
+
+def test_worker_upload_rejects_invalid_mp4(monkeypatch, tmp_path):
+    import app.main as main_module
+    monkeypatch.setattr(
+        main_module, "job_store", JobStore(str(tmp_path / "bad-artifact.sqlite3"))
+    )
+    monkeypatch.setattr(main_module, "ARTIFACTS", tmp_path / "bad-artifacts")
+    monkeypatch.setenv("VIRAL_FACTORY_WORKER_KEY", "upload-worker-secret")
+    created = client.post("/v1/jobs", json={
+        "prompt": "A paper kite floats over a beach at sunset"
+    })
+    job_id = created.json()["id"]
+    headers = {"X-Worker-Key": "upload-worker-secret"}
+    claim = client.post(
+        "/internal/worker/claim",
+        json={"worker_id": "worker-upload"},
+        headers=headers,
+    ).json()["job"]
+    uploaded = client.post(
+        f"/internal/worker/{job_id}/artifact",
+        headers=headers,
+        data={"worker_id": "worker-upload", "lease_token": claim["lease_token"]},
+        files={"video": ("not-video.mp4", b"this is not an mp4", "video/mp4")},
+    )
+    assert uploaded.status_code == 422

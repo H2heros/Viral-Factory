@@ -48,7 +48,12 @@ def main() -> int:
         raise SystemExit("duration_seconds must be an integer from 3 to 9.")
     if request.get("resolution", "480p") != "480p":
         raise SystemExit("This first GPU adapter supports 480p only.")
-    # LongCat uses temporal lengths of 4n+1; 15 fps keeps clips close to the requested duration.
+    ratio = request.get("aspect_ratio", "9:16")
+    dimensions = {"9:16": (832, 480), "16:9": (480, 832), "1:1": (640, 640)}
+    if ratio not in dimensions:
+        raise SystemExit("aspect_ratio must be 9:16, 16:9, or 1:1.")
+    height, width = dimensions[ratio]
+    # LongCat uses temporal lengths of 4n+1; 15 fps keeps clips close to requested duration.
     num_frames = 4 * round((duration * 15 - 1) / 4) + 1
     output_file.parent.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(source_dir))
@@ -115,7 +120,7 @@ def main() -> int:
         )
         frames = pipe.generate_t2v(
             prompt=prompt.strip(), negative_prompt=NEGATIVE_PROMPT,
-            height=480, width=832, num_frames=num_frames,
+            height=height, width=width, num_frames=num_frames,
             num_inference_steps=50, guidance_scale=4.0, generator=generator,
         )[0]
         if rank == 0:

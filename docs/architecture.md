@@ -2,50 +2,38 @@
 
 ## Implemented
 
-- FastAPI job API with validation, lookup, cancellation, and queue status.
-- SQLite-backed job persistence for a single-node prototype.
-- Authenticated worker claim, expiring lease, heartbeat, completion, and failure protocol.
-- GitHub Actions backend tests; the latest completed run for the backend protocol passed.
-- One-shot LongCat text-to-video adapter at `backend/worker/longcat_inference.py`. It loads the official upstream pipeline dynamically, accepts a caller prompt, and writes an MP4 when run on a compatible CUDA GPU with downloaded checkpoints.
+- Local browser studio served by FastAPI (prompt, duration, aspect ratio, queue status, preview and MP4 download).
+- Validated job API with SQLite persistence, lookup, queued-job cancellation, and queue status.
+- Authenticated worker claim, expiring leases, heartbeat, failure reporting, and bounded MP4 upload.
+- Continuous opt-in GPU worker that polls the API, starts only the fixed LongCat inference script, renews its lease, validates the MP4 container, and uploads the result.
+- One-shot LongCat text-to-video adapter using the pinned official upstream submodule. Prompt, duration and initial aspect-ratio dimensions are passed to the upstream pipeline.
+- GitHub Actions compile and backend test checks.
 
-The inference adapter is code-complete as an initial integration, but it has not been executed on a GPU in this project. It is not yet connected to the queue worker loop or artifact upload. SQLite is not a distributed production queue.
+## Not yet proven
 
-## Request lifecycle
+The GPU adapter has not been executed against downloaded official weights on a compatible CUDA/BF16 GPU in this environment. Therefore generation is not marked ready. VRAM fit, aspect-ratio quality, output duration, runtime, and reliability require a real GPU smoke test. 720p is intentionally not offered.
 
-1. The client submits an idea and constraints.
-2. The future creative planner creates a structured brief (format, duration, scenes, visual prompts, dialogue/audio notes).
-3. The workflow API validates and persists a job.
-4. An authenticated worker claims the job and receives a short-lived lease.
-5. A future continuous worker invokes the LongCat adapter on compatible hardware.
-6. The worker heartbeats and reports completion or failure.
-7. A future artifact service validates and serves the resulting MP4.
+## Local workflow
 
-## Separation of responsibilities
+1. Start the FastAPI server on loopback.
+2. Start the GPU worker on a machine where the owner explicitly opted in.
+3. Submit a job from the local studio.
+4. The worker claims it, generates the MP4, uploads it through its lease-authenticated endpoint, and the studio displays the actual uploaded file.
 
-- **Planner:** creative reasoning only; never claims a video exists.
-- **API/scheduler:** authentication, quotas, job state, queueing, cancellation, worker assignment.
-- **Adapter:** isolates engine-specific inputs and outputs.
-- **Worker:** executes a job only on hardware whose owner opted in.
-- **Assembler/artifact service:** validates media, records metadata, and serves output.
+## Security boundaries
 
-## Distributed compute safeguards
+- Worker routes require a separate high-entropy secret.
+- The worker executes a fixed Python adapter command; it never accepts arbitrary shell commands from the API.
+- MP4 upload is capped at 300 MB, requires an MP4 content type and `ftyp` container signature, and is written under a server-controlled artifact directory.
+- A job can only be completed by the worker holding its current unexpired lease.
+- The studio is intended for local testing only. No public deployment, user accounts, quotas, content moderation, or multi-tenant isolation exists yet.
 
-Volunteer workers must be intentionally installed, transparent about resource use, authenticated, pauseable, revocable, and restricted to a fixed job protocol. The scheduler must never send arbitrary shell commands. Workers should receive minimum necessary job data.
+## Distributed compute principles
+
+Volunteer workers must be intentionally installed, transparent about resource use, authenticated, pauseable, revocable, and restricted to a fixed job protocol. Workers should receive minimum necessary job data. The scheduler must never send arbitrary shell commands.
 
 Distributed compute is not automatically free or unlimited. Availability, queue time, bandwidth, storage, electricity, moderation, security, and support remain real constraints.
 
-## Initial proof of concept
+## First proof-of-concept measurements
 
-- One pinned upstream engine revision.
-- One documented GPU/driver stack and official checkpoint.
-- One short, non-sensitive text-to-video prompt.
-- Job lifecycle and output validation.
-- Measurements: latency, peak VRAM, failure rate, energy/cost.
-
-## Not implemented yet
-
-- Continuous queue-consuming GPU worker.
-- Artifact upload/storage and authenticated download.
-- Creative assistant/planner and web/mobile studio.
-- Public deployment, moderation, quotas, and production database/queue.
-- Measured free or unlimited generation.
+Record the GPU model, VRAM, driver/CUDA/PyTorch versions, peak VRAM, generation time, output resolution/duration, failure rate, and energy/cost for each test.

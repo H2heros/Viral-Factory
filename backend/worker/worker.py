@@ -55,6 +55,7 @@ def process_job(job: dict):
         "prompt": job["prompt"],
         "duration_seconds": job["duration_seconds"],
         "resolution": job["resolution"],
+        "aspect_ratio": job["aspect_ratio"],
         "seed": int(job_id.replace("-", "")[:8], 16),
     }
     with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8",
