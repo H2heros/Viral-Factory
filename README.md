@@ -4,9 +4,9 @@ Viral Factory is an open-source-oriented project for creating short-form videos 
 
 ## Project status
 
-**Stage: backend orchestration prototype + official upstream engine linked.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
+**Stage: tested orchestration backend + first LongCat inference adapter.** The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) repository is linked under `engine/LongCat-Video` as a Git submodule, pinned to upstream commit `58eb336edc5c8c63389838727e40b8c18434e54e`.
 
-The backend now validates and stores video jobs in SQLite and exposes authenticated worker claim/lease/heartbeat/completion/failure endpoints. GitHub Actions currently passes the backend test suite. This is not yet a video generator: LongCat inference is not connected, model weights are not installed, and there is no deployed service or tested mobile app.
+The backend validates and stores video jobs in SQLite and exposes authenticated worker claim/lease/heartbeat/completion/failure endpoints. GitHub Actions passes the backend test suite. A one-shot LongCat adapter now invokes the official pipeline with a caller-provided prompt rather than the sample prompt hard-coded in upstream's demo. It has **not yet been run on a compatible GPU**. Model weights are not installed, and there is no deployed service or mobile app.
 
 ## Get the source
 
@@ -21,9 +21,13 @@ If you already cloned without submodules:
 git submodule update --init --recursive
 ```
 
-## Backend
+## Backend and GPU adapter
 
-See [backend/README.md](backend/README.md) for setup and worker protocol. The API uses SQLite for a single-node prototype. Set `VIRAL_FACTORY_WORKER_KEY` before enabling worker routes; set `VIRAL_FACTORY_API_KEY` to protect client API routes. Never expose the worker key in a browser or mobile app.
+- API and worker lease protocol: [backend/README.md](backend/README.md)
+- One-shot LongCat inference: [backend/worker/README.md](backend/worker/README.md)
+- Architecture and distributed-compute safeguards: [docs/architecture.md](docs/architecture.md)
+
+The API uses SQLite for a single-node prototype. Set `VIRAL_FACTORY_WORKER_KEY` before enabling worker routes; set `VIRAL_FACTORY_API_KEY` to protect client API routes. Never expose the worker key in a browser or mobile app.
 
 ## Direction
 
@@ -35,16 +39,16 @@ See [backend/README.md](backend/README.md) for setup and worker protocol. The AP
 
 ## Planned components
 
-1. **Creative planner** — turns a user's idea into a structured brief, scenes, prompts, and shot plan.
+1. **Creative planner** — turns the user's idea into a structured brief, scenes, prompts, and shot plan.
 2. **Workflow API** — validates requests, tracks jobs, and coordinates stages.
 3. **Generation adapter** — a replaceable interface to LongCat-Video or another reviewed engine.
 4. **Worker runtime** — runs generation on explicitly available hardware.
-5. **Assembler/exporter** — combines generated assets and produces a final video.
+5. **Assembler/exporter** — validates generated media and produces a final video.
 6. **Client application** — submits ideas, displays progress, and previews results.
 
 ## First generation milestone
 
-Run one real text-to-video inference on a compatible GPU, validate the MP4, record model revision, GPU/VRAM, runtime, failure rate, and energy/cost. The official upstream quick start uses `torchrun run_demo_text_to_video.py --checkpoint_dir=...`; its published setup requires a compatible CUDA/PyTorch environment and separately downloaded checkpoints. See the [official LongCat repository](https://github.com/meituan-longcat/LongCat-Video).
+Run one real text-to-video inference on a compatible GPU, validate the MP4, record model revision, GPU/VRAM, runtime, failure rate, and energy/cost. The official upstream quick start uses a PyTorch distributed launch and separately downloaded checkpoints. See the [official LongCat repository](https://github.com/meituan-longcat/LongCat-Video).
 
 ## Third-party components and licenses
 

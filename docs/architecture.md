@@ -2,62 +2,50 @@
 
 ## Implemented
 
-The repository contains a FastAPI orchestration prototype under `backend/`:
+- FastAPI job API with validation, lookup, cancellation, and queue status.
+- SQLite-backed job persistence for a single-node prototype.
+- Authenticated worker claim, expiring lease, heartbeat, completion, and failure protocol.
+- GitHub Actions backend tests; the latest completed run for the backend protocol passed.
+- One-shot LongCat text-to-video adapter at `backend/worker/longcat_inference.py`. It loads the official upstream pipeline dynamically, accepts a caller prompt, and writes an MP4 when run on a compatible CUDA GPU with downloaded checkpoints.
 
-- Validated video-job submission (3–9 seconds, 9:16 / 16:9 / 1:1, 480p / 720p).
-- Job lookup, queued-job cancellation, and queue-count endpoints.
-- SQLite-backed job persistence (single-node prototype).
-- Atomic worker claims, expiring leases, heartbeat, completion, and failure reporting.
-- Optional API-key protection via `VIRAL_FACTORY_API_KEY`; worker endpoints require `VIRAL_FACTORY_WORKER_KEY`.
-- API and worker-protocol tests run by GitHub Actions.
-- Explicit engine readiness reporting. The API does not claim generation is available.
-
-The worker protocol is orchestration only. No GPU worker executable, LongCat inference adapter, model checkpoints, artifact storage, or deployed public service is connected. SQLite is not a distributed production queue.
+The inference adapter is code-complete as an initial integration, but it has not been executed on a GPU in this project. It is not yet connected to the queue worker loop or artifact upload. SQLite is not a distributed production queue.
 
 ## Request lifecycle
 
-1. The client submits a text idea and optional constraints.
-2. The future creative planner turns the idea into a structured video brief (format, duration, scenes, visual prompts, dialogue/audio notes).
-3. The workflow API validates the brief and creates a durable SQLite job.
-4. An authenticated worker claims a job and receives a short-lived lease token.
-5. The worker periodically heartbeats and reports completion or failure.
-6. A future generation adapter invokes the selected upstream engine on compatible hardware.
-7. A future assembler validates the output, records metadata, and makes the result available to the client.
+1. The client submits an idea and constraints.
+2. The future creative planner creates a structured brief (format, duration, scenes, visual prompts, dialogue/audio notes).
+3. The workflow API validates and persists a job.
+4. An authenticated worker claims the job and receives a short-lived lease.
+5. A future continuous worker invokes the LongCat adapter on compatible hardware.
+6. The worker heartbeats and reports completion or failure.
+7. A future artifact service validates and serves the resulting MP4.
 
 ## Separation of responsibilities
 
-- **Planner:** creative reasoning only; it must not claim a video exists.
-- **API/scheduler:** authentication, quotas, job state, queueing, cancellation, and worker assignment.
-- **Adapter:** isolates engine-specific inputs and outputs behind a stable internal contract.
-- **Worker:** executes a job on hardware whose owner has explicitly opted in.
-- **Assembler:** checks media integrity, performs permitted post-processing, and exports.
+- **Planner:** creative reasoning only; never claims a video exists.
+- **API/scheduler:** authentication, quotas, job state, queueing, cancellation, worker assignment.
+- **Adapter:** isolates engine-specific inputs and outputs.
+- **Worker:** executes a job only on hardware whose owner opted in.
+- **Assembler/artifact service:** validates media, records metadata, and serves output.
 
-## Distributed compute principles
+## Distributed compute safeguards
 
-A volunteer worker must:
-- be installed and started intentionally by its owner;
-- show when it is processing a job and what resources it uses;
-- accept only authenticated, signed job instructions;
-- never expose arbitrary shell access to the scheduler;
-- allow immediate pause, disconnect, and uninstall;
-- receive only the minimum job data required;
-- report hardware and runtime telemetry without collecting unrelated personal data.
+Volunteer workers must be intentionally installed, transparent about resource use, authenticated, pauseable, revocable, and restricted to a fixed job protocol. The scheduler must never send arbitrary shell commands. Workers should receive minimum necessary job data.
 
-Distributed compute is not automatically free or unlimited. Availability is variable, and queue time, bandwidth, storage, electricity, moderation, security, and support remain real constraints.
+Distributed compute is not automatically free or unlimited. Availability, queue time, bandwidth, storage, electricity, moderation, security, and support remain real constraints.
 
-## Initial proof-of-concept scope
+## Initial proof of concept
 
-- One backend engine and one pinned model revision.
-- One worker machine with a documented GPU and driver stack.
-- One short, non-sensitive test prompt.
-- Job states: queued, running, succeeded, failed, cancelled.
-- Output validation and reproducible run metadata.
-- Measurements: time to first frame, total generation time, peak VRAM, failure rate, and estimated energy/cost.
+- One pinned upstream engine revision.
+- One documented GPU/driver stack and official checkpoint.
+- One short, non-sensitive text-to-video prompt.
+- Job lifecycle and output validation.
+- Measurements: latency, peak VRAM, failure rate, energy/cost.
 
-## Not in scope yet
+## Not implemented yet
 
-- Public unlimited service.
-- Anonymous access to volunteer workers.
-- Multi-engine automatic model selection.
-- Production-grade moderation and high-availability infrastructure.
-- Public client app, downloadable APK, or deployed inference service.
+- Continuous queue-consuming GPU worker.
+- Artifact upload/storage and authenticated download.
+- Creative assistant/planner and web/mobile studio.
+- Public deployment, moderation, quotas, and production database/queue.
+- Measured free or unlimited generation.
