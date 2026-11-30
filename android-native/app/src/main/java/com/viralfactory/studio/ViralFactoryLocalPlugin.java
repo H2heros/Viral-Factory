@@ -55,6 +55,12 @@ public class ViralFactoryLocalPlugin extends Plugin {
             "https://huggingface.co/off-grid-ai/Video-Companions-GGUF/resolve/main/wan_2.1_vae.safetensors?download=true")
     };
 
+    private JSObject json(Object... pairs) {
+        JSObject result = new JSObject();
+        for (int i = 0; i + 1 < pairs.length; i += 2) result.put(String.valueOf(pairs[i]), pairs[i + 1]);
+        return result;
+    }
+
     private File modelDir() {
         File dir = new File(getContext().getFilesDir(), "wan-models");
         if (!dir.exists()) dir.mkdirs();
@@ -187,7 +193,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
             return;
         }
         cancelDownload = false;
-        call.resolve(new JSObject().put("started", true));
+        call.resolve(json("started", true));
         executor.execute(() -> {
             long completedBefore = 0;
             try {
@@ -209,12 +215,12 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     completedBefore += model.bytes;
                     emitDownload(model.name, completedBefore, MODEL_PACK_BYTES, "verified");
                 }
-                notifyListeners("modelDownloadComplete", new JSObject().put("modelsReady", modelFilesPresent()));
+                notifyListeners("modelDownloadComplete", json("modelsReady", modelFilesPresent()));
             } catch (Exception e) {
-                notifyListeners("modelDownloadError", new JSObject().put("message", e.getMessage()));
+                notifyListeners("modelDownloadError", json("message", e.getMessage()));
             } finally {
                 downloading.set(false);
-                notifyListeners("modelDownloadState", new JSObject().put("running", false));
+                notifyListeners("modelDownloadState", json("running", false));
             }
         });
     }
@@ -264,7 +270,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
     @PluginMethod
     public void cancelDownload(PluginCall call) {
         cancelDownload = true;
-        call.resolve(new JSObject().put("cancelRequested", true));
+        call.resolve(json("cancelRequested", true));
     }
 
     @PluginMethod
@@ -334,16 +340,16 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 if (exit != 0 || !output.isFile() || output.length() < 1024) {
                     throw new Exception("Le moteur s'est arrêté (code " + exit + "). " + tail.toString());
                 }
-                notifyListeners("localGenerationComplete", new JSObject().put("bytes", output.length()).put("filename", output.getName()));
+                notifyListeners("localGenerationComplete", json("bytes", output.length(), "filename", output.getName()));
             } catch (Exception e) {
-                notifyListeners("localGenerationError", new JSObject().put("message", e.getMessage()));
+                notifyListeners("localGenerationError", json("message", e.getMessage()));
             } finally {
                 generationProcess = null;
                 generating.set(false);
-                notifyListeners("localGenerationState", new JSObject().put("running", false));
+                notifyListeners("localGenerationState", json("running", false));
             }
         });
-        call.resolve(new JSObject().put("started", true).put("width", 416).put("height", 240).put("fps", 8).put("frames", 17));
+        call.resolve(json("started", true).put("width", 416).put("height", 240).put("fps", 8).put("frames", 17));
     }
 
     @PluginMethod
@@ -361,7 +367,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                         offset += n;
                     }
                 }
-                call.resolve(new JSObject().put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP)).put("mimeType", "video/webm"));
+                call.resolve(json("base64", Base64.encodeToString(bytes, Base64.NO_WRAP), "mimeType", "video/webm"));
             } catch (Exception e) {
                 call.reject("Lecture de la vidéo impossible : " + e.getMessage());
             }
@@ -396,7 +402,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     ready.put(MediaStore.Video.Media.IS_PENDING, 0);
                     getContext().getContentResolver().update(uri, ready, null, null);
                 }
-                call.resolve(new JSObject().put("uri", uri.toString()).put("saved", true));
+                call.resolve(json("uri", uri.toString(), "saved", true));
             } catch (Exception e) {
                 if (uri != null) getContext().getContentResolver().delete(uri, null, null);
                 call.reject("Enregistrement impossible : " + e.getMessage());
@@ -408,7 +414,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
     public void stopGeneration(PluginCall call) {
         Process process = generationProcess;
         if (process != null) process.destroy();
-        call.resolve(new JSObject().put("stopRequested", true));
+        call.resolve(json("stopRequested", true));
     }
 
     private static final class ModelFile {
