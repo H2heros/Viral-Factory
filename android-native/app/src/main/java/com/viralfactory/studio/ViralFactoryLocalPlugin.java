@@ -294,6 +294,13 @@ public class ViralFactoryLocalPlugin extends Plugin {
             return;
         }
         String prompt = call.getString("prompt", "").trim();
+        Integer requestedFrames = call.getInt("frames");
+        int frames = requestedFrames == null ? 25 : requestedFrames;
+        if (frames != 25 && frames != 41 && frames != 81) {
+            generating.set(false);
+            call.reject("Durée non prise en charge. Choisis 3, 5 ou 10 secondes.");
+            return;
+        }
         if (prompt.length() < 8 || prompt.length() > 3500) {
             generating.set(false);
             call.reject("Le prompt doit contenir entre 8 et 3500 caractères.");
@@ -327,7 +334,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--flow-shift", "8",
                     "-W", "416",
                     "-H", "240",
-                    "--video-frames", "25",
+                    "--video-frames", String.valueOf(frames),
                     "--fps", "8",
                     "--vae-tiling",
                     "--diffusion-fa",
@@ -364,7 +371,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 notifyListeners("localGenerationState", json("running", false));
             }
         });
-        call.resolve(json("started", true, "width", 416, "height", 240, "fps", 8, "frames", 25));
+        call.resolve(json("started", true, "width", 416, "height", 240, "fps", 8, "frames", frames));
     }
 
     @PluginMethod
