@@ -155,7 +155,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
         long available = dir.getUsableSpace();
         result.put("engineBundled", assetEngineAvailable());
         result.put("engineInstalled", binaryFile().isFile() && binaryFile().canExecute());
-        result.put("modelsReady", modelFilesPresent());
+        result.put("modelsReady", allModelsValid());
         result.put("modelsTotalBytes", MODEL_PACK_BYTES);
         result.put("availableBytes", available);
         result.put("unmeteredNetwork", hasUnmeteredNetwork());
