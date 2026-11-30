@@ -1,20 +1,35 @@
 # Video engine integration
 
-## Initial candidate
+## Linked upstream engine
 
-[Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) is the initial candidate to evaluate. This repository does **not** vendor or reproduce its source code.
+The official [Meituan LongCat-Video](https://github.com/meituan-longcat/LongCat-Video) project is linked here as a Git submodule:
 
-## Required review before integration
+- Path: `engine/LongCat-Video`
+- Upstream: `https://github.com/meituan-longcat/LongCat-Video.git`
+- Pinned upstream commit: `58eb336edc5c8c63389838727e40b8c18434e54e` (main as checked on 2026-11-30)
 
-1. Inspect the upstream repository at a specific commit.
-2. Read the exact LICENSE and any notices for the code.
-3. Identify the license and terms for every model checkpoint/weight file separately.
-4. Check commercial-use, redistribution, attribution, and acceptable-use conditions.
-5. Record the upstream URL, commit hash, model revision, and review date.
-6. Test the documented inference path on known hardware before writing an adapter.
+The upstream code has not been copied, rewritten, or modified by Viral Factory. To retrieve it, clone Viral Factory with `--recurse-submodules`, or run `git submodule update --init --recursive`.
 
-## Integration strategy
+## License and attribution
 
-Prefer a thin adapter around the upstream project rather than copying its implementation into this repository. Keep large model weights out of Git; use the upstream's official download procedure and document checksums and revisions.
+The upstream repository contains an MIT LICENSE with copyright notice "Copyright (c) 2025 Meituan". The upstream model card states that the LongCat-Video model weights are released under MIT. Keep the upstream license and copyright notice with redistributed copies or substantial portions.
 
-No claim is made here that LongCat-Video has been installed, executed, or validated. That is a required experiment, not a completed step.
+The upstream model card also notes that the MIT grant does not provide rights to Meituan trademarks or patents. Review dependency licenses and the current upstream notices before commercial distribution.
+
+## Model weights
+
+The Git submodule contains source repository history and files, **not the large model checkpoints**. The official README provides separate Hugging Face download instructions. Weights must not be committed to this Git repository; document the exact model revision, download source, and checksums for any tested deployment.
+
+Official model: https://huggingface.co/meituan-longcat/LongCat-Video
+
+## Integration status
+
+- [x] Official upstream repository linked as a Git submodule.
+- [x] Upstream commit pinned.
+- [x] Upstream license and separate weight-download requirement documented.
+- [ ] Model weights downloaded to a suitable GPU environment.
+- [ ] Official inference example installed and executed.
+- [ ] Hardware, latency, memory, and output quality measured.
+- [ ] Thin Viral Factory adapter implemented and tested.
+
+No claim is made that generation is currently working. The remaining items require a compatible GPU environment and a real execution test.
