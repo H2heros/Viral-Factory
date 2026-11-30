@@ -1,51 +1,30 @@
 # LTX-2.5 anonymous hosted-engine evaluation
 
-Status: research candidate only; not wired into the job API and not validated end-to-end from Viral Factory.
+## Implementation status
 
-## Why evaluate it
+The browser-side adapter now exists at frontend/assets/ltx.js. It connects directly to the official public Space Lightricks/LTX-2.5 using @gradio/client from jsDelivr and calls the verified /run endpoint. The payload follows the public static demo's API shape. No HF token is sent or stored. The selected engine is available in the studio as LTX-2.5 · GPU public gratuit.
 
-The official Lightricks Space is publicly reachable and currently reports "Running on Zero":
-- https://huggingface.co/spaces/Lightricks/LTX-2.5
-- The Space iframe host is https://lightricks-ltx-2-5.hf.space
-- Hugging Face documents public Gradio Spaces as callable APIs and documents anonymous ZeroGPU usage.
+The adapter currently requests text-to-video only, using the public Space's fast convolutional decoder, no input image, and a short 3-second request. It displays the returned video URL and stores a small local history entry in the browser. The LongCat path remains unchanged.
 
-This could avoid provisioning our own GPU and avoid putting a Hugging Face token in the private Viral Factory backend. It is an experiment, not a promise of unlimited free generation.
+## Quota and availability
 
-## Hard limits
+The official Space source decorates generation with @spaces.GPU(..., size="xlarge"). Hugging Face documents 2 minutes/day for unauthenticated visitors and a 2× quota cost for xlarge. Therefore anonymous generation is extremely limited; the 3-second 512×896 request is a conservative attempt, not a guarantee that a request will fit or that a GPU will be available. The public queue can reject requests.
 
-- Hugging Face documents 2 minutes/day for unauthenticated ZeroGPU usage; free authenticated accounts get 5 minutes/day.
-- Quota resets 24 hours after first GPU use. Queue availability and runtime are not guaranteed.
-- The model card/weights may have gated access or separate license terms for self-hosting. The public demo being callable does not grant permission to download/rehost weights.
-- Public Space calls send prompts and any uploaded conditioning images to a third-party hosted service. Do not send private or sensitive material.
-- Public Space availability, endpoint names, input schema, output schema, and generated-file retention must be checked live before implementation.
-- Anonymous use does not make the generation private: the provider operates the public service. The Viral Factory app itself can remain un-deployed and private.
+There is no automatic paid fallback. Viral Factory does not collect or store a Hugging Face token. A failed quota/queue request must be retried after availability/quota returns; the app must never silently switch to a paid provider.
 
-## Integration design if the live API test passes
+## Privacy and licensing
 
-Keep the existing FastAPI job queue and studio UI. Add a provider interface rather than replacing LongCat:
-- `longcat-local-worker`: existing opt-in GPU worker.
-- `huggingface-ltx25-public-space`: optional remote Gradio client using anonymous requests only.
+Prompts are sent from the browser directly to the third-party Lightricks Hugging Face Space. Do not submit confidential prompts or personal data. Video files are returned through the provider's file URL and may be temporary. This route is not a private local inference path.
 
-The remote provider must:
-1. Discover the Space's published Gradio API schema at runtime or use a schema pinned from a verified live inspection.
-2. Submit only supported fields (prompt, duration, aspect ratio/size, seed if available).
-3. Poll the queue and retrieve the completed MP4.
-4. Validate that the returned artifact is an actual MP4 before marking the job succeeded.
-5. Apply strict timeouts, file-size limits, and error mapping for quota exhausted, queue unavailable, endpoint changed, and provider failure.
-6. Never ask for a token, create an account, request billing details, or silently fall back to paid compute.
-7. Make clear in the UI that this mode uses a public third-party Space and is subject to anonymous shared quota.
+The model repository declares the LTX-2.x Community License Agreement. Review its terms before commercial use. Public demo access is not a grant to rehost or redistribute model weights.
 
-Do not expose a Gradio API endpoint directly to the Android client as a permanent integration until CORS, file retrieval, queue behavior, abuse controls, and provider terms have been checked. Prefer server-side proxying through the existing API, with no user secret.
+## Acceptance test still required
 
-## Acceptance test before enabling this provider
+Before calling this engine production-ready, run a real generation from the Viral Factory PWA and from the Android debug build, then verify:
+1. Anonymous Client.connect("Lightricks/LTX-2.5") succeeds without a cookie or token.
+2. client.predict("/run", payload) returns a video object with a usable URL.
+3. The video plays in the app and can be saved to the device.
+4. Quota exhaustion, no-GPU, network interruption, and provider errors are shown without creating a fake result.
+5. The public provider receives only the data disclosed to the user.
 
-- Anonymous request succeeds without cookies or Authorization header.
-- One short clip can be generated within the documented anonymous quota.
-- Response yields a downloadable MP4, not a preview-only image or a temporary path inaccessible to the backend.
-- MP4 decodes with ffprobe and contains the expected video stream; audio presence is recorded separately.
-- Measure queue wait, generation time, resolution, duration, file size, and whether the same anonymous quota is consumed as expected.
-- Repeat once to confirm quota/error behavior. Do not represent a single success as unlimited availability.
-
-## Current decision
-
-LTX-2.5 public Space is the first remote candidate to test because it is publicly running on ZeroGPU and Hugging Face documents anonymous API calls. LongCat remains the existing local-worker path. No code path is marked generation-ready until a real MP4 has been generated and validated.
+A source-code/API-shape review is not the same as a successful end-to-end video-generation test.
