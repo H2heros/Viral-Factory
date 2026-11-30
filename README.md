@@ -27,7 +27,8 @@ git clone --recurse-submodules https://github.com/H2heros/Viral-Factory.git
 
 ## Run the local studio
 
-Install the backend requirements and start FastAPI from the backend directory:
+From the repository root, enter the backend directory, install requirements, and start FastAPI:
+cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
