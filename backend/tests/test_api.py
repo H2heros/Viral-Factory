@@ -132,7 +132,7 @@ def test_worker_api_rejects_wrong_secret(monkeypatch):
 def test_studio_home_is_served():
     response = client.get("/")
     assert response.status_code == 200
-    assert "VIRAL FACTORY" in response.text
+    assert "LOCAL CREATION STUDIO" in response.text
     assert "/assets/studio.js" in response.text
 
 

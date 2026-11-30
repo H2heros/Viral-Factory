@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .schemas import (
@@ -56,6 +56,22 @@ def studio():
     if not index.is_file():
         raise HTTPException(status_code=503, detail="Studio files are missing")
     return index.read_text(encoding="utf-8")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest():
+    path = FRONTEND / "manifest.webmanifest"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="PWA manifest is missing")
+    return FileResponse(path, media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    path = FRONTEND / "sw.js"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Service worker is missing")
+    return FileResponse(path, media_type="application/javascript")
 
 
 @app.get("/health", response_model=HealthView)

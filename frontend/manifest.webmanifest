@@ -1,0 +1,19 @@
+{
+  "name": "Viral Factory Studio",
+  "short_name": "Viral Factory",
+  "description": "Studio local de création vidéo avec worker GPU personnel.",
+  "lang": "fr-FR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d1018",
+  "theme_color": "#10131d",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

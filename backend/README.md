@@ -1,56 +1,50 @@
-# Viral Factory API prototype
+# Viral Factory — backend et studio local
 
-The API validates video briefs and stores job state in SQLite. Worker endpoints implement atomic job claiming, expiring leases, heartbeat, completion, and failure reporting.
+Le backend FastAPI sert le studio web local, conserve les jobs dans SQLite et coordonne un worker GPU volontaire.
 
-**Important:** this is still orchestration only. No LongCat inference adapter, GPU runtime, moderation pipeline, artifact storage, or deployed public service is connected. `GET /health` deliberately reports `generation_ready: false`.
+## Lancer le studio
 
-## Run locally
-
-Requires Python 3.10+.
+Python 3.10+ recommandé.
 
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000/docs.
+Ouvrir http://127.0.0.1:8000. L'adresse loopback évite d'exposer le prototype sur le réseau. La documentation interactive est disponible sur /docs.
 
 ## Configuration
 
-- `VIRAL_FACTORY_DB_PATH`: SQLite file path (default: `viral_factory.sqlite3` in the working directory).
-- `VIRAL_FACTORY_API_KEY`: optional key for public `/v1/*` routes; if set, send `X-API-Key`.
-- `VIRAL_FACTORY_WORKER_KEY`: required secret for all `/internal/worker/*` routes. Worker endpoints return HTTP 503 until configured. Send it as `X-Worker-Key`.
+- `VIRAL_FACTORY_DB_PATH`: chemin SQLite, défaut `viral_factory.sqlite3` dans le dossier courant.
+- `VIRAL_FACTORY_ARTIFACT_DIR`: dossier des MP4 reçus, défaut `artifacts/` à la racine.
+- `VIRAL_FACTORY_API_KEY`: clé facultative pour protéger les routes `/v1/*`. Si elle est activée, le studio web doit aussi être configuré pour envoyer cette clé ; pour les premiers essais locaux, laisser cette variable vide.
+- `VIRAL_FACTORY_WORKER_KEY`: secret obligatoire pour les routes `/internal/worker/*`. Envoyer via `X-Worker-Key`.
 
-Generate high-entropy secrets and keep them outside source control. Use HTTPS in any network deployment.
+Ne jamais mettre la clé worker dans le navigateur ou dans un APK.
 
-## Worker protocol
+## Worker GPU
 
-1. `POST /internal/worker/claim` with `{"worker_id":"gpu-worker-01"}`.
-2. If a job is returned, retain its `lease_token` privately.
-3. Send periodic `POST /internal/worker/{id}/heartbeat` with `worker_id` and `lease_token`.
-4. Report success to `/complete` with an HTTPS artifact URL, or failure to `/fail`.
-5. Claims are atomic in SQLite. A worker that disappears loses its lease; after expiry, the job is returned to the queue.
+Voir [worker/README.md](worker/README.md). Le worker utilise la même clé worker que l'API, réclame les jobs, renouvelle son bail, lance uniquement le script LongCat fixe, vérifie le MP4 et l'envoie au backend.
 
-The worker API accepts job IDs and lease tokens, never shell commands or arbitrary executable paths. The current API is a single-node prototype; SQLite is not a distributed production queue.
+## Endpoints
 
-## API
-
-- `GET /health`
-- `POST /v1/jobs`
-- `GET /v1/jobs/{id}`
-- `POST /v1/jobs/{id}/cancel`
-- `GET /v1/queue`
-- Internal worker endpoints listed above.
+- `GET /`: studio.
+- `GET /health`: état de l'API ; `generation_ready` reste faux tant qu'un essai GPU réel n'a pas été validé.
+- `POST /v1/jobs`, `GET /v1/jobs/{id}`, `POST /v1/jobs/{id}/cancel`.
+- `GET /v1/jobs/{id}/video`: téléchargement/lecture d'un MP4 réellement reçu.
+- `POST /internal/worker/claim`, `heartbeat`, `artifact`, `fail`.
 
 ## Tests
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
-## Before public deployment
+Les tests couvrent l'API, les transitions de jobs, l'expiration des baux, l'authentification worker et le transfert MP4. Ils ne remplacent pas un rendu réel sur GPU.
 
-Add user authentication and ownership checks, rate limits and quotas, prompt/content moderation, durable object storage, worker registration/revocation, per-worker isolation, observability, database migrations, and a production database/queue. Never expose the worker key to browsers or mobile clients.
+## Limites
+
+Prototype mono-machine ; SQLite n'est pas une file distribuée de production. Il manque encore comptes utilisateurs, quotas, modération, révocation/inscription de workers, stockage objet, observabilité et base distribuée avant tout déploiement public.
