@@ -14,7 +14,96 @@ function setProgress(status){$("job-state").textContent=stateLabels[status]||sta
 function showJobPlaceholder(job){$("preview-screen").replaceChildren();const icon=document.createElement("div");icon.className="preview-icon";icon.textContent="✦";const heading=document.createElement("strong");heading.textContent="Ta vidéo est en préparation.";const identifier=document.createElement("span");identifier.textContent="Identifiant : "+job.id.slice(0,8);$("preview-screen").append(icon,heading,identifier);}
 async function refreshHistory(){let jobs=[];try{jobs=await api("/v1/jobs?limit=12");}catch(e){}const local=(()=>{try{return JSON.parse(localStorage.getItem("vf-ltx-history")||"[]");}catch{return [];}})();jobs=[...jobs,...local].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,15);const list=$("job-history");list.replaceChildren();if(!jobs.length){const empty=document.createElement("span");empty.className="history-empty";empty.textContent="Aucune création pour le moment.";list.appendChild(empty);return;}for(const job of jobs){const item=document.createElement("button"),prompt=document.createElement("span"),meta=document.createElement("small");item.type="button";item.className="history-item"+(job.id===activeJob?" selected":"");prompt.className="history-prompt";prompt.textContent=job.prompt;meta.textContent=(job.provider==="ltx25"?"LTX-2.5 · ":"LongCat · ")+(job.provider==="ltx25"?"LTX-2.5 · ":"LongCat · ")+(stateLabels[job.status]||job.status)+" · "+new Date(job.created_at).toLocaleString("fr-FR");item.append(prompt,meta);item.addEventListener("click",()=>{if(job.provider==="ltx25"){activeJob=job.id;setProgress("succeeded");const player=document.createElement("video");player.controls=true;player.playsInline=true;player.src=job.video_url;$("preview-screen").replaceChildren(player);$("download").href=job.video_url;$("download").target="_blank";$("download").rel="noopener";$("download").textContent="Ouvrir / télécharger la vidéo ↓";$("download").classList.remove("hidden");$("job-state").textContent="TERMINÉ";activeJob=job.id;return;}selectJob(job);});list.appendChild(item);}}async function selectJob(job){activeJob=job.id;localStorage.setItem("vf-active-job",activeJob);$("error").classList.add("hidden");$("download").classList.add("hidden");showJobPlaceholder(job);setProgress(job.status);if(pollHandle)clearInterval(pollHandle);await refreshJob();if(job.status==="queued"||job.status==="running")pollHandle=setInterval(refreshJob,4000);await refreshHistory();}
 async function refreshJob(){if(!activeJob)return;try{const job=await api("/v1/jobs/"+activeJob);setProgress(job.status);if(job.status==="succeeded"){if(pollHandle)clearInterval(pollHandle);const key=$("server-key").value.trim();const response=await fetch(serverBase()+"/v1/jobs/"+activeJob+"/video",{headers:key?{"X-API-Key":key}:{}});if(!response.ok)throw new Error("Impossible de récupérer la vidéo ("+response.status+"). Vérifie la clé API.");const blob=await response.blob();if(activeVideoUrl)URL.revokeObjectURL(activeVideoUrl);activeVideoUrl=URL.createObjectURL(blob);const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=activeVideoUrl;$("preview-screen").replaceChildren(video);$("download").href=activeVideoUrl;$("download").download="viral-factory-"+activeJob+".mp4";$("download").classList.remove("hidden");$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer une autre vidéo";localStorage.removeItem("vf-active-job");await refreshHistory();}else if(job.status==="failed"||job.status==="cancelled"){if(pollHandle)clearInterval(pollHandle);$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer une autre vidéo";localStorage.removeItem("vf-active-job");showError(job.error||"La tâche a été arrêtée.");await refreshHistory();}}catch(e){if(pollHandle)clearInterval(pollHandle);$("generate").disabled=false;showError(e.message);}}
-$("generate").addEventListener("click",async()=>{const prompt=$("prompt").value.trim();$("error").classList.add("hidden");$("download").classList.add("hidden");if(prompt.length<8){showError("Décris ton idée avec au moins 8 caractères.");return;}if($("engine")?.value==="ltx25"){if(!window.ViralFactoryLTX){showError("Le moteur LTX-2.5 n’est pas encore chargé. Recharge la page.");return;}await window.ViralFactoryLTX(prompt);return;}const button=$("generate");button.disabled=true;button.querySelector("span").textContent="Envoi de la demande…";try{const job=await api("/v1/jobs",{method:"POST",body:JSON.stringify({prompt,negative_prompt:activeNegativePrompt,voiceover_text:$("voiceover").value.trim(),duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value,resolution:"480p"})});if(!job||typeof job.id!=="string"||!job.id.trim())throw new Error("Le serveur n'a pas renvoyé d'identifiant de tâche valide.");activeJob=job.id;localStorage.setItem("vf-active-job",activeJob);showJobPlaceholder(job);setProgress(job.status||"queued");button.querySelector("span").textContent="Génération en cours…";if(pollHandle)clearInterval(pollHandle);pollHandle=setInterval(refreshJob,4000);await refreshJob();await refreshHistory();}catch(e){showError(e.message);button.disabled=false;button.querySelector("span").textContent="Créer ma vidéo";}});
+const localPlugin=window.Capacitor?.Plugins?.ViralFactoryLocal;
+let localVideoUrl=null;
+async function refreshLocalStatus(){
+  const panel=$("local-engine-panel");
+  if(!panel)return;
+  if(!localPlugin){$("local-engine-status").textContent="Cette fonction nécessite l’APK Android de test. Elle n’est pas disponible dans le navigateur.";return;}
+  try{
+    const s=await localPlugin.status();
+    $("local-engine-status").textContent=
+      "Moteur : "+(s.engineInstalled?"installé":"à installer")+"\\n"+
+      "Modèles : "+(s.modelsReady?"vérifiés et prêts":"à télécharger / vérifier")+"\\n"+
+      "Espace libre : "+(s.availableBytes/1073741824).toFixed(2)+" Go\\n"+
+      "Réseau Wi-Fi non facturé : "+(s.unmeteredNetwork?"oui":"non — téléchargement bloqué");
+    $("local-install-engine").disabled=s.engineInstalled||!s.engineBundled;
+    $("local-install-engine").textContent=s.engineInstalled?"Moteur installé":(s.engineBundled?"Installer le moteur":"Moteur absent de cet APK");
+    $("local-download-models").disabled=s.modelsReady||!s.unmeteredNetwork||s.downloadInProgress;
+    $("local-download-models").textContent=s.modelsReady?"Modèles vérifiés":(s.downloadInProgress?"Téléchargement en cours…":"Télécharger les modèles (4,73 Go)");
+    $("generate").disabled=!s.engineInstalled||!s.modelsReady||s.generationInProgress;
+  }catch(e){$("local-engine-status").textContent="État local indisponible : "+e.message;}
+}
+if($("engine")){
+  const updateEnginePanel=()=>{
+    const local=$("engine").value==="wan-local";
+    $("local-engine-panel")?.classList.toggle("hidden",!local);
+    $("engine-note").textContent=local
+      ?"Mode local : après installation des modèles, le prompt et le rendu restent sur ce téléphone. Aucun compte, abonnement, crédit ou serveur GPU n’est utilisé. Le premier test est volontairement court."
+      :($("engine").value==="ltx25"
+        ?"Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées."
+        :"LongCat nécessite un worker GPU personnel compatible.");
+    $("quality-label").textContent=local?"Test local · 416×240":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
+    $("duration").disabled=local;
+    $("voiceover-wrap").classList.toggle("hidden",local);
+    if(local)refreshLocalStatus();
+  };
+  $("engine").addEventListener("change",updateEnginePanel);
+  updateEnginePanel();
+}
+if(localPlugin){
+  localPlugin.addListener("modelDownloadProgress",p=>{
+    $("local-model-progress").classList.remove("hidden");
+    $("local-model-label").textContent=p.file+" · "+(p.state==="verified"?"vérifié":(p.downloadedBytes/1073741824).toFixed(2)+" Go téléchargés");
+    $("local-model-percent").textContent=p.percent+"%";
+    $("local-model-bar").style.width=p.percent+"%";
+  });
+  localPlugin.addListener("modelDownloadComplete",async()=>{
+    $("local-model-progress").classList.add("hidden");
+    await refreshLocalStatus();
+    $("local-engine-status").textContent+="\\nTous les modèles ont passé le contrôle SHA-256.";
+  });
+  localPlugin.addListener("modelDownloadError",p=>showError("Téléchargement des modèles : "+p.message));
+  localPlugin.addListener("localGenerationLog",p=>{
+    $("progress-label").textContent=(p.message||"Rendu local").slice(0,110);
+  });
+  localPlugin.addListener("localGenerationComplete",async()=>{
+    try{
+      const data=await localPlugin.readVideo();
+      const raw=atob(data.base64),bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const blob=new Blob([bytes],{type:data.mimeType||"video/webm"});
+      if(localVideoUrl)URL.revokeObjectURL(localVideoUrl);
+      localVideoUrl=URL.createObjectURL(blob);
+      const player=document.createElement("video");player.controls=true;player.playsInline=true;player.src=localVideoUrl;
+      $("preview-screen").replaceChildren(player);
+      $("download").href=localVideoUrl;$("download").download="viral-factory-local.webm";$("download").classList.remove("hidden");
+      $("local-save-video").classList.remove("hidden");
+      setProgress("succeeded");
+    }catch(e){showError("Vidéo générée, mais impossible de l’afficher : "+e.message);}
+    await refreshLocalStatus();
+  });
+  localPlugin.addListener("localGenerationError",p=>showError("Génération locale : "+p.message));
+  localPlugin.addListener("localGenerationState",async p=>{if(!p.running){$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer ma vidéo";await refreshLocalStatus();}});
+  $("local-install-engine")?.addEventListener("click",async()=>{
+    $("local-install-engine").disabled=true;
+    try{await localPlugin.installEngine();await refreshLocalStatus();}catch(e){showError(e.message);$("local-install-engine").disabled=false;}
+  });
+  $("local-download-models")?.addEventListener("click",async()=>{
+    $("local-download-models").disabled=true;
+    try{await localPlugin.downloadModels();$("local-model-progress").classList.remove("hidden");$("local-model-label").textContent="Téléchargement Wi-Fi démarré";}catch(e){showError(e.message);await refreshLocalStatus();}
+  });
+  $("local-save-video")?.addEventListener("click",async()=>{
+    try{const r=await localPlugin.saveVideo();$("local-save-video").textContent="Vidéo enregistrée dans Movies / Viral Factory";}catch(e){showError(e.message);}
+  });
+}
+$("generate").addEventListener("click",async()=>{const prompt=$("prompt").value.trim();$("error").classList.add("hidden");$("download").classList.add("hidden");$("local-save-video")?.classList.add("hidden");if(prompt.length<8){showError("Décris ton idée avec au moins 8 caractères.");return;}if($("engine")?.value==="wan-local"){
+  if(!localPlugin){showError("Installe l’APK Android Viral Factory avec le moteur local intégré.");return;}
+  $("generate").disabled=true;$("generate").querySelector("span").textContent="Préparation du moteur local…";
+  try{await localPlugin.generate({prompt});setProgress("running");$("progress-label").textContent="Wan2.1 démarre sur le téléphone…";$("generate").querySelector("span").textContent="Génération locale…";}
+  catch(e){$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer ma vidéo";showError(e.message);}
+  return;
+}if($("engine")?.value==="ltx25"){if(!window.ViralFactoryLTX){showError("Le moteur LTX-2.5 n’est pas encore chargé. Recharge la page.");return;}await window.ViralFactoryLTX(prompt);return;}const button=$("generate");button.disabled=true;button.querySelector("span").textContent="Envoi de la demande…";try{const job=await api("/v1/jobs",{method:"POST",body:JSON.stringify({prompt,negative_prompt:activeNegativePrompt,voiceover_text:$("voiceover").value.trim(),duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value,resolution:"480p"})});if(!job||typeof job.id!=="string"||!job.id.trim())throw new Error("Le serveur n'a pas renvoyé d'identifiant de tâche valide.");activeJob=job.id;localStorage.setItem("vf-active-job",activeJob);showJobPlaceholder(job);setProgress(job.status||"queued");button.querySelector("span").textContent="Génération en cours…";if(pollHandle)clearInterval(pollHandle);pollHandle=setInterval(refreshJob,4000);await refreshJob();await refreshHistory();}catch(e){showError(e.message);button.disabled=false;button.querySelector("span").textContent="Créer ma vidéo";}});
 $("cancel-job").addEventListener("click",async()=>{if(!activeJob)return;const button=$("cancel-job");button.disabled=true;try{const job=await api("/v1/jobs/"+activeJob+"/cancel",{method:"POST"});setProgress(job.status);if(pollHandle)clearInterval(pollHandle);$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer une autre vidéo";localStorage.removeItem("vf-active-job");showError("La tâche en attente a été annulée.");await refreshHistory();}catch(e){showError(e.message);}finally{button.disabled=false;}});
 $("refresh-history").addEventListener("click",refreshHistory);
 $("save-server").addEventListener("click",()=>{localStorage.setItem("vf-server-url",serverBase());localStorage.setItem("vf-api-key",$("server-key").value.trim());checkHealth();refreshHistory();});
