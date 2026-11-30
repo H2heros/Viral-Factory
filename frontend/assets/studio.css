@@ -40,3 +40,37 @@
 .local-model-progress .progress-track{height:8px;background:#293240;border-radius:99px;overflow:hidden}
 #local-model-bar{height:100%;width:0;background:#75d9c4;transition:width .2s}
 #local-save-video{margin-top:10px;width:100%}
+
+
+/* Mobile-first creator view: hide developer and remote-worker controls. */
+.server-config,
+.device-diagnostics,
+.top-status,
+.engine-control,
+.controls,
+.engine-note,
+#plan-prompt,
+#plan-result,
+#voiceover-wrap,
+.bottom-grid,
+footer,
+#local-install-engine { display:none !important; }
+#prompt {
+  position:relative;
+  z-index:2;
+  display:block;
+  min-height:190px;
+  width:100%;
+  pointer-events:auto;
+  touch-action:pan-y;
+  user-select:text;
+  -webkit-user-select:text;
+  cursor:text;
+  font-size:16px;
+}
+#prompt:focus { border-color:var(--accent2); box-shadow:0 0 0 2px #6ee7d233; }
+.composer { position:relative; }
+.local-engine-panel { margin-top:18px; }
+.local-engine-panel .fineprint { text-align:left; }
+#local-delete-models { border-color:#ff8b8b55; color:#ffb6b6; background:#ff77770b; }
+#local-model-progress { display:block; }
