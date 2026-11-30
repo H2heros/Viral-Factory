@@ -311,3 +311,47 @@ def test_capacitor_origin_is_allowed_for_preflight():
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "https://localhost"
 
+
+
+def test_audio_finalizer_runs_local_piper_and_ffmpeg(monkeypatch, tmp_path):
+    import worker.worker as gpu_worker
+
+    video = tmp_path / "source.mp4"
+    video.write_bytes(b"\\x00\\x00\\x00\\x18ftypisom")
+    model = tmp_path / "voice.onnx"
+    model.write_bytes(b"local-test-model")
+    music = tmp_path / "owned-music.wav"
+    music.write_bytes(b"local-test-music")
+    commands = []
+
+    monkeypatch.setenv("PIPER_MODEL", str(model))
+    monkeypatch.setenv("VIRAL_FACTORY_MUSIC_FILE", str(music))
+    monkeypatch.setattr(gpu_worker.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        if "-m" in command and "piper" in command:
+            Path(command[command.index("-f") + 1]).write_bytes(b"RIFFvoice")
+        else:
+            Path(command[-1]).write_bytes(b"\\x00\\x00\\x00\\x18ftypisom")
+        return None
+
+    monkeypatch.setattr(gpu_worker.subprocess, "run", fake_run)
+    gpu_worker.finalize_audio(video, {"voiceover_text": "Bonjour, bienvenue."})
+
+    assert len(commands) == 2
+    assert "piper" in commands[0]
+    assert "-filter_complex" in commands[1]
+    assert video.read_bytes()[4:8] == b"ftyp"
+
+
+def test_audio_finalizer_leaves_video_untouched_when_audio_not_requested(monkeypatch, tmp_path):
+    import worker.worker as gpu_worker
+
+    video = tmp_path / "silent.mp4"
+    original = b"\\x00\\x00\\x00\\x18ftypisom"
+    video.write_bytes(original)
+    monkeypatch.delenv("PIPER_MODEL", raising=False)
+    monkeypatch.delenv("VIRAL_FACTORY_MUSIC_FILE", raising=False)
+    gpu_worker.finalize_audio(video, {})
+    assert video.read_bytes() == original
