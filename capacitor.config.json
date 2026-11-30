@@ -1,0 +1,8 @@
+{
+  "appId": "com.viralfactory.studio",
+  "appName": "Viral Factory",
+  "webDir": "frontend",
+  "server": {
+    "androidScheme": "https"
+  }
+}
