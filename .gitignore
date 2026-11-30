@@ -31,3 +31,7 @@ generated/
 # Local runtime data
 artifacts/
 data/
+
+# Local databases and runtime data
+*.sqlite3
+*.db
