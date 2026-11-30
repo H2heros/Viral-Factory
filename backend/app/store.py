@@ -46,12 +46,16 @@ class JobStore:
                 resolution TEXT NOT NULL, created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL, error TEXT, worker_id TEXT,
                 lease_token TEXT, lease_expires_at REAL, artifact_url TEXT,
-                artifact_path TEXT
+                artifact_path TEXT, attempt_count INTEGER NOT NULL DEFAULT 0
             )
         """)
         columns = {row["name"] for row in self._db.execute("PRAGMA table_info(jobs)")}
         if "artifact_path" not in columns:
             self._db.execute("ALTER TABLE jobs ADD COLUMN artifact_path TEXT")
+        if "attempt_count" not in columns:
+            self._db.execute(
+                "ALTER TABLE jobs ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 0"
+            )
         self._db.execute(
             "CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs(status, created_at)"
         )
@@ -115,11 +119,21 @@ class JobStore:
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
+                expired = (JobStatus.RUNNING.value, now)
+                self._db.execute(
+                    """UPDATE jobs SET status=?, error=?, worker_id=NULL, lease_token=NULL,
+                    lease_expires_at=NULL, updated_at=?
+                    WHERE status=? AND lease_expires_at IS NOT NULL
+                    AND lease_expires_at < ? AND attempt_count >= 3""",
+                    (JobStatus.FAILED.value, "Worker lease expired three times.",
+                     self._now(), *expired),
+                )
                 self._db.execute(
                     """UPDATE jobs SET status=?, worker_id=NULL, lease_token=NULL,
                     lease_expires_at=NULL, updated_at=?
-                    WHERE status=? AND lease_expires_at IS NOT NULL AND lease_expires_at < ?""",
-                    (JobStatus.QUEUED.value, self._now(), JobStatus.RUNNING.value, now),
+                    WHERE status=? AND lease_expires_at IS NOT NULL
+                    AND lease_expires_at < ? AND attempt_count < 3""",
+                    (JobStatus.QUEUED.value, self._now(), *expired),
                 )
                 row = self._db.execute(
                     "SELECT id FROM jobs WHERE status=? ORDER BY created_at LIMIT 1",
@@ -131,7 +145,8 @@ class JobStore:
                 job_id = row["id"]
                 cur = self._db.execute(
                     """UPDATE jobs SET status=?, worker_id=?, lease_token=?,
-                    lease_expires_at=?, updated_at=? WHERE id=? AND status=?""",
+                    lease_expires_at=?, updated_at=?, attempt_count=attempt_count+1
+                    WHERE id=? AND status=?""",
                     (JobStatus.RUNNING.value, worker_id, token, now + lease_seconds,
                      self._now(), job_id, JobStatus.QUEUED.value),
                 )
@@ -147,16 +162,17 @@ class JobStore:
                 raise
 
     def _check_lease(self, job_id: str, worker_id: str, lease_token: str):
-        row = self._db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
-        if row is None:
-            raise JobNotFound(job_id)
-        if (row["status"] != JobStatus.RUNNING.value
-                or row["worker_id"] != worker_id
-                or row["lease_token"] != lease_token
-                or row["lease_expires_at"] is None
-                or row["lease_expires_at"] < time.time()):
-            raise LeaseInvalid("Worker lease is invalid or expired")
-        return row
+        with self._lock:
+            row = self._db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise JobNotFound(job_id)
+            if (row["status"] != JobStatus.RUNNING.value
+                    or row["worker_id"] != worker_id
+                    or row["lease_token"] != lease_token
+                    or row["lease_expires_at"] is None
+                    or row["lease_expires_at"] < time.time()):
+                raise LeaseInvalid("Worker lease is invalid or expired")
+            return row
 
     def heartbeat(self, job_id: str, worker_id: str, lease_token: str,
                   lease_seconds: int = 120) -> dict:

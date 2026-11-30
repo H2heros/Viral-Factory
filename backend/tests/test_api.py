@@ -212,3 +212,24 @@ def test_pwa_manifest_and_service_worker_are_served():
     assert manifest.json()["display"] == "standalone"
     assert worker.status_code == 200
     assert 'addEventListener("fetch"' in worker.text
+
+
+def test_worker_lease_expiry_has_three_attempt_limit(tmp_path, monkeypatch):
+    import app.store as store_module
+    clock = [1000.0]
+    monkeypatch.setattr(store_module.time, "time", lambda: clock[0])
+    store = JobStore(str(tmp_path / "attempt-limit.sqlite3"))
+    job = store.create(JobCreate(prompt="A tiny spacecraft circles a blue planet"))
+    first = store.claim("worker-one", lease_seconds=1)
+    assert first["attempt_count"] == 1
+    clock[0] += 2
+    second = store.claim("worker-two", lease_seconds=1)
+    assert second["attempt_count"] == 2
+    clock[0] += 2
+    third = store.claim("worker-three", lease_seconds=1)
+    assert third["attempt_count"] == 3
+    clock[0] += 2
+    assert store.claim("worker-four") is None
+    failed = store.get(job["id"])
+    assert failed["status"].value == "failed"
+    assert failed["error"] == "Worker lease expired three times."
