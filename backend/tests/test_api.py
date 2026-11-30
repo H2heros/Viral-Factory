@@ -288,3 +288,26 @@ def test_job_store_persists_voiceover_text(tmp_path):
         voiceover_text="Au bout du monde, une nouvelle aventure commence.",
     ))
     assert job["voiceover_text"] == "Au bout du monde, une nouvelle aventure commence."
+
+
+def test_remote_client_requires_api_key(monkeypatch):
+    monkeypatch.delenv("VIRAL_FACTORY_API_KEY", raising=False)
+    remote_client = TestClient(app, base_url="http://192.168.1.50")
+    response = remote_client.post("/v1/jobs", json={
+        "prompt": "A red balloon floats above the city"
+    })
+    assert response.status_code == 503
+
+
+def test_capacitor_origin_is_allowed_for_preflight():
+    response = client.options(
+        "/v1/jobs",
+        headers={
+            "Origin": "https://localhost",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-api-key",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://localhost"
+

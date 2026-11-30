@@ -3,7 +3,8 @@
 ## Implemented
 
 - Responsive installable PWA studio served by FastAPI (prompt, duration, aspect ratio, queue status, preview and MP4 download).
-- Optional local Ollama creative director that creates an enhanced prompt, negative prompt, and shot storyboard without a hosted LLM API.
+- Optional local Ollama creative director that creates an enhanced prompt, negative prompt, narration text, and shot storyboard without a hosted LLM API.
+- Optional local Piper voice synthesis and ffmpeg audio mixing; optional music is supplied by the worker operator.
 - Validated job API with SQLite persistence, lookup, queued-job cancellation, and queue status.
 - Authenticated worker claim, expiring leases, heartbeat, failure reporting, and bounded MP4 upload.
 - Continuous opt-in GPU worker that polls the API, starts only the fixed LongCat inference script, renews its lease, validates the MP4 container, and uploads the result.
@@ -43,7 +44,9 @@ Record the GPU model, VRAM, driver/CUDA/PyTorch versions, peak VRAM, generation 
 
 ## Explicit product gaps
 
-- LongCat text-to-video output is currently silent. There is no voice synthesis, music generation, audio upload/mixing, or final audio mastering stage.
-- The PWA is not a native Android APK.
+- Audio is optional and local: Piper narration and operator-supplied licensed music can be muxed. There is no automatic music composition or audio upload from the app.
+- Capacitor Android debug APK build is configured in GitHub Actions; the phone remains a client and the GPU backend stays on a separate computer.
 - The creative planner requires a separately installed local Ollama model; it is optional and is not bundled.
 - There is no user account system, multi-tenant privacy boundary, quota system, moderation pipeline, production distributed queue, or public deployment.
+
+- The Capacitor APK is a LAN client only; it does not run LongCat or embed GPU weights on Android. The Android workflow must complete successfully before an installable debug APK artifact is available.
