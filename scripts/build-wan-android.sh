@@ -37,6 +37,7 @@ fi
 HOST_VULKAN_HEADERS="$ROOT/build/host-vulkan-headers"
 mkdir -p "$HOST_VULKAN_HEADERS"
 cp -a /usr/include/vulkan "$HOST_VULKAN_HEADERS/"
+cp -a /usr/include/vk_video "$HOST_VULKAN_HEADERS/"
 
 BUILD="$ROOT/build/wan-android-arm64-vulkan"
 cmake -S "$ENGINE" -B "$BUILD" -G Ninja \
