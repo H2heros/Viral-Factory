@@ -288,6 +288,33 @@ public class ViralFactoryLocalPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void deleteModels(PluginCall call) {
+        if (downloading.get() || generating.get()) {
+            call.reject("Impossible de supprimer les modèles pendant un téléchargement ou une génération.");
+            return;
+        }
+        int deleted = 0;
+        long freedBytes = 0;
+        for (ModelFile model : MODELS) {
+            File[] files = new File[] {
+                new File(modelDir(), model.name),
+                verificationMarker(model),
+                new File(modelDir(), model.name + ".part")
+            };
+            for (File file : files) {
+                if (file.isFile()) {
+                    long size = file.length();
+                    if (file.delete()) {
+                        deleted++;
+                        freedBytes += size;
+                    }
+                }
+            }
+        }
+        call.resolve(json("deleted", true, "filesDeleted", deleted, "bytesFreed", freedBytes));
+    }
+
+    @PluginMethod
     public void generate(PluginCall call) {
         if (!generating.compareAndSet(false, true)) {
             call.reject("Une génération locale est déjà en cours.");
