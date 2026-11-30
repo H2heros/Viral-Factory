@@ -35,7 +35,9 @@ jobs:
       - name: Compile backend and worker Python files
         run: python -m compileall -q backend
       - name: Validate studio JavaScript
-        run: node --check frontend/assets/studio.js
+        run: |
+          node --check frontend/assets/studio.js
+          node --check frontend/assets/ltx.js
       - name: Run API and worker-protocol tests
         working-directory: backend
         env:
