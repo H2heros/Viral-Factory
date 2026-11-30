@@ -50,4 +50,4 @@ python -m pytest -q
 
 The planner, UI, orchestration API, engine adapter, worker, and artifact delivery remain separate. The project does not promise unlimited free generation: volunteer GPU availability, queue delays, bandwidth, storage, electricity, moderation, and support all have costs.
 
-See [docs/architecture.md](docs/architecture.md) for implemented scope, limitations, and the first GPU validation plan.
+See [docs/architecture.md](docs/architecture.md) for implemented scope, limitations, and the first GPU validation plan. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for LongCat attribution and license boundaries.
