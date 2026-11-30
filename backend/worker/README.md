@@ -1,6 +1,6 @@
 # Worker GPU LongCat — exécution continue
 
-Le worker est séparé de l'API et doit être lancé uniquement sur une machine dont le propriétaire accepte l'utilisation du GPU.
+Le worker est séparé de l'API et doit être lancé uniquement sur une machine dont le propriétaire accepte explicitement l'utilisation du ou des GPU.
 
 ## 1. Préparer les sources et les poids
 

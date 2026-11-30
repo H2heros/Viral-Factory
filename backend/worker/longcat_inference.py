@@ -1,4 +1,4 @@
-"""One-shot LongCat text-to-video inference adapter for a single CUDA GPU."""
+"""One-shot LongCat text-to-video inference adapter for one or more CUDA GPUs on one host."""
 from __future__ import annotations
 
 import argparse
