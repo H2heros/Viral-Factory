@@ -14,7 +14,7 @@ Do not describe this as unlimited compute: the phone still has finite RAM, stora
 
 ## Hardware target: Xiaomi 15T Pro
 
-The user's handset is based on MediaTek Dimensity 9400+, with an Immortalis-G925 GPU and 12 GB RAM. This is **not** a Qualcomm Snapdragon / Hexagon device.
+The user's Xiaomi 15T Pro is officially specified with MediaTek Dimensity 9400+, Immortalis-G925 MC12 GPU, NPU 890, and 12 GB LPDDR5X RAM. This is **not** a Qualcomm Snapdragon / Hexagon device. The device does expose a capable GPU, but the actual Vulkan driver, extensions, memory budget, and sustained thermal performance must be probed on the handset before selecting an engine.
 
 That distinction matters:
 - Qualcomm MobileWan is a promising 5B mobile video research result (5 seconds, 480x832, 16 FPS in its Snapdragon 8 Gen 5 target configuration), but its released sampler is a Python/PyTorch pipeline and its published target is Snapdragon hardware. It is not a drop-in Android runtime for Dimensity 9400+.
@@ -25,7 +25,7 @@ That distinction matters:
 
 **Wan2.1 T2V 1.3B through a Vulkan-capable Android native runtime** is the most plausible open path to test on a non-Snapdragon Android phone.
 
-A public implementation called Quartz documents an Android arm64 Vulkan build and describes a separate Wan2.1 T2V 1.3B engine running locally on a Galaxy S24 Vulkan GPU. Its README also makes clear that the Wan engine is a separate native C++/stable-diffusion.cpp-based binary, not the Quartz Rust image/LLM runtime. This is evidence that a Vulkan phone path exists, not proof of compatibility or acceptable speed on the Dimensity 9400+.
+A public implementation called Quartz documents an Android arm64 Vulkan build and describes a separate Wan2.1 T2V 1.3B engine running locally on a Galaxy S24 Vulkan GPU. Its README also makes clear that the Wan engine is a separate native C++/stable-diffusion.cpp-based binary, not the Quartz Rust image/LLM runtime. This is evidence that a Vulkan phone path exists, not proof of compatibility or acceptable speed on the Dimensity 9400+. The Wan2.1 T2V 1.3B model card declares Apache 2.0 and the upstream project lists 480p support for this variant. The native runtime/weights conversion and performance on this exact MediaTek GPU still need hands-on validation.
 
 Candidate references:
 - https://github.com/SaientAI/saient-quartz
