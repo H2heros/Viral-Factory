@@ -97,10 +97,42 @@ public class ViralFactoryLocalPlugin extends Plugin {
         return out.toString();
     }
 
+    private File verificationMarker(ModelFile model) {
+        return new File(modelDir(), model.name + ".verified");
+    }
+
+    private void writeVerificationMarker(File file, ModelFile model) throws Exception {
+        String marker = model.bytes + ":" + file.lastModified() + ":" + model.sha;
+        try (OutputStream out = new FileOutputStream(verificationMarker(model))) {
+            out.write(marker.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.flush();
+        }
+    }
+
     private boolean modelValid(ModelFile model) {
         File file = new File(modelDir(), model.name);
         if (!file.isFile() || file.length() != model.bytes) return false;
-        try { return model.sha.equals(sha256(file)); } catch (Exception e) { return false; }
+        String expected = model.bytes + ":" + file.lastModified() + ":" + model.sha;
+        File marker = verificationMarker(model);
+        try {
+            if (marker.isFile()) {
+                byte[] bytes = new byte[(int) marker.length()];
+                try (InputStream in = new FileInputStream(marker)) {
+                    int offset = 0;
+                    while (offset < bytes.length) {
+                        int n = in.read(bytes, offset, bytes.length - offset);
+                        if (n < 0) break;
+                        offset += n;
+                    }
+                }
+                if (expected.equals(new String(bytes, java.nio.charset.StandardCharsets.UTF_8))) return true;
+            }
+            if (!model.sha.equals(sha256(file))) return false;
+            writeVerificationMarker(file, model);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean modelFilesPresent() {
@@ -212,6 +244,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     String hash = sha256(part);
                     if (!model.sha.equals(hash)) throw new Exception("Contrôle SHA-256 incorrect pour " + model.name + " ; le fichier incomplet a été supprimé.");
                     if (!part.renameTo(target)) throw new Exception("Impossible de finaliser " + model.name);
+                    writeVerificationMarker(target, model);
                     completedBefore += model.bytes;
                     emitDownload(model.name, completedBefore, MODEL_PACK_BYTES, "verified");
                 }
