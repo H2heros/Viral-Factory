@@ -20,9 +20,17 @@ $("plan-prompt").addEventListener("click",async()=>{
   try{
     const plan=await api("/v1/creative/plan",{method:"POST",body:JSON.stringify({idea,duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value})});
     $("prompt").value=plan.enhanced_prompt;$("count").textContent=plan.enhanced_prompt.length+" / 4000";
-    const scenes=plan.storyboard.map(scene=>"<li><b>"+scene.timecode+"</b> — "+scene.visual+" <i>"+scene.action+"</i></li>").join("");
-    $("plan-result").innerHTML="<strong>"+plan.title+"</strong><div>"+plan.visual_style+" · "+plan.lighting+"</div><ol>"+scenes+"</ol>";
-    $("plan-result").classList.remove("hidden");
+    const result=$("plan-result");result.replaceChildren();
+    const title=document.createElement("strong");title.textContent=plan.title;result.appendChild(title);
+    const details=document.createElement("div");details.textContent=plan.visual_style+" · "+plan.lighting;result.appendChild(details);
+    const list=document.createElement("ol");
+    plan.storyboard.forEach(scene=>{
+      const item=document.createElement("li");
+      const time=document.createElement("b");time.textContent=scene.timecode+" — ";item.appendChild(time);
+      item.appendChild(document.createTextNode(scene.visual+" · "+scene.action+" · "+scene.camera));
+      list.appendChild(item);
+    });
+    result.appendChild(list);result.classList.remove("hidden");
   }catch(e){showError(e.message+" Vérifie qu'Ollama est lancé sur cette machine.");}
   finally{button.disabled=false;button.textContent="✦ Optimiser avec l'IA créative locale";}
 });
