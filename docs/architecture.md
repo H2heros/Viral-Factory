@@ -1,14 +1,26 @@
 # Initial architecture
 
+## Implemented first slice
+
+The repository now includes a FastAPI prototype under `backend/`:
+
+- Validated video-job submission (3–9 seconds, 9:16 / 16:9 / 1:1, 480p / 720p).
+- Job lookup, queued-job cancellation, and queue-count endpoints.
+- Optional API-key protection via `VIRAL_FACTORY_API_KEY`.
+- API tests and a GitHub Actions workflow.
+- Explicit engine readiness reporting. The API does not claim generation is available.
+
+This is a single-process in-memory prototype. It is not suitable for public production deployment and does not execute video generation.
+
 ## Request lifecycle
 
 1. The client submits a text idea and optional constraints.
-2. The creative planner returns a structured video brief (format, duration target, scenes, visual prompts, dialogue/audio notes).
+2. The creative planner will turn the idea into a structured video brief (format, duration, scenes, visual prompts, dialogue/audio notes).
 3. The workflow API validates the brief and creates a job.
-4. A worker advertises its capabilities (engine, model revision, available memory, supported resolution and duration).
-5. The scheduler assigns only jobs compatible with that worker.
-6. The generation adapter invokes the selected upstream engine.
-7. The assembler validates the output, records metadata, and makes the result available to the client.
+4. A worker will advertise its capabilities (engine, model revision, available memory, supported resolution and duration).
+5. The scheduler will assign only jobs compatible with that worker.
+6. The generation adapter will invoke the selected upstream engine.
+7. The assembler will validate the output, record metadata, and make the result available to the client.
 
 ## Separation of responsibilities
 
