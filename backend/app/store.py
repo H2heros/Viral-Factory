@@ -104,6 +104,16 @@ class JobStore:
                 raise JobNotFound(job_id)
             return self._record(row)
 
+    def recent(self, limit: int = 20) -> list[dict]:
+        """Return the newest jobs for the single-user local studio."""
+        bounded_limit = max(1, min(int(limit), 50))
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?",
+                (bounded_limit,),
+            ).fetchall()
+            return [self._record(row) for row in rows]
+
     def cancel(self, job_id: str) -> dict:
         with self._lock:
             cur = self._db.execute(
