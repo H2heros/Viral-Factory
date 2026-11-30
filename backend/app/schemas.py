@@ -13,6 +13,7 @@ class JobStatus(str, Enum):
 
 class JobCreate(BaseModel):
     prompt: str = Field(min_length=8, max_length=4000)
+    negative_prompt: str = Field(default="", max_length=1500)
     duration_seconds: int = Field(default=9, ge=3, le=9)
     aspect_ratio: str = Field(default="9:16", pattern=r"^(9:16|16:9|1:1)$")
     resolution: str = Field(default="480p", pattern=r"^480p$")
@@ -23,6 +24,7 @@ class JobView(BaseModel):
     id: str
     status: JobStatus
     prompt: str
+    negative_prompt: str = ""
     duration_seconds: int
     aspect_ratio: str
     resolution: str

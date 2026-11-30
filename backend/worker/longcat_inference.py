@@ -44,6 +44,11 @@ def main() -> int:
     prompt = request.get("prompt")
     if not isinstance(prompt, str) or not 8 <= len(prompt.strip()) <= 4000:
         raise SystemExit("Prompt must contain between 8 and 4000 characters.")
+    negative_prompt = request.get("negative_prompt", NEGATIVE_PROMPT)
+    if not isinstance(negative_prompt, str) or len(negative_prompt) > 1500:
+        raise SystemExit("negative_prompt must be a string of at most 1500 characters.")
+    if not negative_prompt.strip():
+        negative_prompt = NEGATIVE_PROMPT
     duration = request.get("duration_seconds", 6)
     if not isinstance(duration, int) or not 3 <= duration <= 9:
         raise SystemExit("duration_seconds must be an integer from 3 to 9.")
@@ -137,7 +142,7 @@ def main() -> int:
             pipe.dit.disable_all_loras()
         else:
             frames = pipe.generate_t2v(
-                prompt=prompt.strip(), negative_prompt=NEGATIVE_PROMPT,
+                prompt=prompt.strip(), negative_prompt=negative_prompt,
                 height=height, width=width, num_frames=num_frames,
                 num_inference_steps=50, guidance_scale=4.0, generator=generator,
             )[0]

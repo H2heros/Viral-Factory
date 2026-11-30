@@ -54,6 +54,7 @@ def process_job(job: dict):
     out = OUTPUTS / f"{job_id}.mp4"
     request_data = {
         "prompt": job["prompt"],
+        "negative_prompt": job.get("negative_prompt", ""),
         "duration_seconds": job["duration_seconds"],
         "resolution": job["resolution"],
         "aspect_ratio": job["aspect_ratio"],
