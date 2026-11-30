@@ -15,9 +15,18 @@ if [[ ! -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" ]]; then
   exit 2
 fi
 
-VULKAN_LIB="$(find "$SYSROOT/usr/lib/aarch64-linux-android" -name libvulkan.so -type f | sort -V | head -n 1)"
-if [[ -z "$VULKAN_LIB" ]]; then
-  echo "Android NDK Vulkan system stub libvulkan.so not found" >&2
+# Match the Vulkan loader stub to the Android API level used by the build.
+# Picking the first sorted stub silently selected API 24, which lacks the
+# Vulkan 1.1 core entry point vkGetPhysicalDeviceFeatures2 required by ggml.
+VULKAN_API=28
+VULKAN_LIB="$SYSROOT/usr/lib/aarch64-linux-android/$VULKAN_API/libvulkan.so"
+if [[ ! -f "$VULKAN_LIB" ]]; then
+  echo "Android NDK Vulkan system stub for API $VULKAN_API not found: $VULKAN_LIB" >&2
+  exit 2
+fi
+LLVM_NM="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+if ! "$LLVM_NM" -D --defined-only "$VULKAN_LIB" | grep -q 'vkGetPhysicalDeviceFeatures2'; then
+  echo "Vulkan API $VULKAN_API stub does not export vkGetPhysicalDeviceFeatures2; refusing to build against an older loader stub" >&2
   exit 2
 fi
 GLSLC="$(command -v glslc || true)"
