@@ -26,6 +26,15 @@
       <input id="server-key" type="password" autocomplete="off" placeholder="Clé API locale (si activée)" aria-label="Clé API locale">
       <button id="save-server" class="secondary">Enregistrer la connexion</button>
     </section>
+    <section class="device-diagnostics panel">
+      <div class="device-diagnostics-head">
+        <div><span class="step">DEVICE CHECK</span><h2>Préparer la génération locale</h2></div>
+        <span class="tag">ANDROID · VULKAN</span>
+      </div>
+      <p>Avant d'installer le moteur vidéo et ses 4,7 Go de modèles, vérifie les capacités réelles du GPU, la mémoire et le stockage de ce téléphone. Cette analyse ne lance aucune génération et n'envoie aucune donnée à un serveur.</p>
+      <button id="probe-device" class="secondary" type="button">Analyser ce téléphone</button>
+      <pre id="device-report" class="device-report">Diagnostic non effectué. Ouvre cette application Android et lance l'analyse.</pre>
+    </section>
     <section class="workspace">
       <div class="composer panel">
         <div class="panel-head"><div><span class="step">01</span><h2>Ton idée</h2></div><span class="tag">TEXT TO VIDEO</span></div>
