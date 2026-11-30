@@ -279,3 +279,12 @@ def test_job_store_persists_negative_prompt(tmp_path):
         negative_prompt="text, logos, blurry motion",
     ))
     assert job["negative_prompt"] == "text, logos, blurry motion"
+
+
+def test_job_store_persists_voiceover_text(tmp_path):
+    store = JobStore(str(tmp_path / "voiceover.sqlite3"))
+    job = store.create(JobCreate(
+        prompt="A lone astronaut walks across a red desert",
+        voiceover_text="Au bout du monde, une nouvelle aventure commence.",
+    ))
+    assert job["voiceover_text"] == "Au bout du monde, une nouvelle aventure commence."

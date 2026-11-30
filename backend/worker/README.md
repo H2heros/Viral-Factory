@@ -65,3 +65,8 @@ Au démarrage, le worker vérifie les checkpoints, CUDA, BF16, le nombre de GPU,
 ## Référence
 
 Le guide d'installation, les versions CUDA/PyTorch, le téléchargement des checkpoints et la commande de génération doivent rester alignés sur le [quick start officiel LongCat-Video](https://github.com/meituan-longcat/LongCat-Video#quick-start).
+
+
+## 4. Audio optionnelle locale
+
+Voir AUDIO.md. Pour une voix, installer Piper et configurer PIPER_MODEL. Pour une musique, configurer VIRAL_FACTORY_MUSIC_FILE avec un fichier dont tu possèdes les droits. ffmpeg est nécessaire pour le mixage. Sans configuration audio, le MP4 reste volontairement silencieux.

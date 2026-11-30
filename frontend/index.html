@@ -28,6 +28,9 @@
         <div class="prompt-foot"><span>Sois précis sur le sujet, l'action et l'ambiance.</span><span id="count">0 / 4000</span></div>
         <button id="plan-prompt" class="secondary">✦ Optimiser avec l'IA créative locale</button>
         <div id="plan-result" class="plan-result hidden"></div>
+        <label for="voiceover">Voix off (facultatif)</label>
+        <textarea id="voiceover" maxlength="1000" class="voiceover" placeholder="Texte parlé dans la vidéo…"></textarea>
+        <p class="fineprint">Synthèse vocale locale avec Piper si un modèle vocal est installé sur le worker.</p>
         <div class="controls">
           <div class="control"><label for="duration">Durée</label><select id="duration"><option value="3">3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option><option value="6" selected>6 secondes</option><option value="7">7 secondes</option><option value="8">8 secondes</option><option value="9">9 secondes</option></select></div>
           <div class="control"><label for="ratio">Format</label><select id="ratio"><option value="9:16">Vertical · 9:16</option><option value="16:9">Paysage · 16:9</option><option value="1:1">Carré · 1:1</option></select></div>
