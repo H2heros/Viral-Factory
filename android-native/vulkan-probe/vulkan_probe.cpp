@@ -73,8 +73,6 @@ Java_com_viralfactory_studio_VulkanProbe_nativeProbe(JNIEnv* env, jclass) {
         VkPhysicalDeviceMemoryProperties memory{};
         vkGetPhysicalDeviceMemoryProperties(device, &memory);
 
-        VkPhysicalDeviceFeatures features{};
-        vkGetPhysicalDeviceFeatures(device, &features);
 
         uint64_t deviceLocalBytes = 0;
         uint64_t allHeapBytes = 0;
@@ -108,7 +106,6 @@ Java_com_viralfactory_studio_VulkanProbe_nativeProbe(JNIEnv* env, jclass) {
              << ",\"allHeapBytes\":" << allHeapBytes
              << ",\"computeQueue\":" << (computeQueue ? "true" : "false")
              << ",\"graphicsQueue\":" << (graphicsQueue ? "true" : "false")
-             << ",\"shaderFloat16\":" << (features.shaderFloat16 ? "true" : "false")
              << "}";
     }
 
