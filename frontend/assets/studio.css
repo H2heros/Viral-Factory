@@ -28,3 +28,15 @@
 .device-diagnostics>p{font-size:11px;color:var(--muted);max-width:760px;margin:12px 0}
 .device-report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#0b1019;border:1px solid #30394d;border-radius:10px;padding:13px;color:#cbd5e1;font:11px/1.6 ui-monospace,SFMono-Regular,monospace;margin:12px 0 0}
 .device-diagnostics .secondary{max-width:260px}
+
+
+.local-engine-panel{margin:18px 0;padding:16px;border:1px solid rgba(115,210,190,.28);border-radius:16px;background:rgba(30,52,55,.24)}
+.local-engine-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.local-engine-title span{font-size:10px;letter-spacing:.12em;color:#78ddc6;font-weight:800}
+.local-engine-panel p{font-size:12px;line-height:1.55;color:#b9c3cf}
+.local-engine-status{font-size:12px;line-height:1.6;padding:10px 12px;border-radius:10px;background:rgba(5,10,18,.5);white-space:pre-line}
+.local-engine-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.local-model-progress{margin-top:14px}
+.local-model-progress .progress-track{height:8px;background:#293240;border-radius:99px;overflow:hidden}
+#local-model-bar{height:100%;width:0;background:#75d9c4;transition:width .2s}
+#local-save-video{margin-top:10px;width:100%}
