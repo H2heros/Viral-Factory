@@ -125,11 +125,22 @@ def main() -> int:
         generator = torch.Generator(device=local_rank).manual_seed(
             int(request.get("seed", 42)) + rank
         )
-        frames = pipe.generate_t2v(
-            prompt=prompt.strip(), negative_prompt=NEGATIVE_PROMPT,
-            height=height, width=width, num_frames=num_frames,
-            num_inference_steps=50, guidance_scale=4.0, generator=generator,
-        )[0]
+        distill_lora = checkpoint_dir / "lora" / "cfg_step_lora.safetensors"
+        if distill_lora.is_file():
+            pipe.dit.load_lora(str(distill_lora), "cfg_step_lora")
+            pipe.dit.enable_loras(["cfg_step_lora"])
+            frames = pipe.generate_t2v(
+                prompt=prompt.strip(), height=height, width=width,
+                num_frames=num_frames, num_inference_steps=16,
+                use_distill=True, guidance_scale=1.0, generator=generator,
+            )[0]
+            pipe.dit.disable_all_loras()
+        else:
+            frames = pipe.generate_t2v(
+                prompt=prompt.strip(), negative_prompt=NEGATIVE_PROMPT,
+                height=height, width=width, num_frames=num_frames,
+                num_inference_steps=50, guidance_scale=4.0, generator=generator,
+            )[0]
         if rank == 0:
             video = torch.from_numpy(np.asarray(frames))
             video = (video * 255).clamp(0, 255).to(torch.uint8).cpu()
