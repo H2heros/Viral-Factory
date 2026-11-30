@@ -131,7 +131,8 @@ def main() -> int:
             int(request.get("seed", 42)) + rank
         )
         distill_lora = checkpoint_dir / "lora" / "cfg_step_lora.safetensors"
-        if distill_lora.is_file():
+        use_distilled = distill_lora.is_file() and not request.get("negative_prompt", "").strip()
+        if use_distilled:
             pipe.dit.load_lora(str(distill_lora), "cfg_step_lora")
             pipe.dit.enable_loras(["cfg_step_lora"])
             frames = pipe.generate_t2v(

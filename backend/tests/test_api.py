@@ -270,3 +270,12 @@ def test_creative_planner_reports_local_model_unavailable(monkeypatch):
         "idea": "Une fusée traverse un ciel rempli d'étoiles"
     })
     assert response.status_code == 503
+
+
+def test_job_store_persists_negative_prompt(tmp_path):
+    store = JobStore(str(tmp_path / "negative-prompt.sqlite3"))
+    job = store.create(JobCreate(
+        prompt="A lone astronaut walks across a red desert",
+        negative_prompt="text, logos, blurry motion",
+    ))
+    assert job["negative_prompt"] == "text, logos, blurry motion"
