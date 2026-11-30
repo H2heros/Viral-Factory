@@ -57,8 +57,10 @@ activity.write_text(source, encoding="utf-8")
 engine = root / "artifacts" / "sd-cli-android-arm64-vulkan"
 if not engine.is_file() or engine.stat().st_size == 0:
     raise SystemExit("Android Wan engine binary is missing. Build scripts/build-wan-android.sh before packaging the APK.")
-assets = android / "app" / "src" / "main" / "assets" / "vf"
-assets.mkdir(parents=True, exist_ok=True)
-shutil.copy2(engine, assets / "sd-cli")
+jni_libs = android / "app" / "src" / "main" / "jniLibs" / "arm64-v8a"
+jni_libs.mkdir(parents=True, exist_ok=True)
+bundled_engine = jni_libs / "libsd-cli.so"
+shutil.copy2(engine, bundled_engine)
+bundled_engine.chmod(0o755)
 
-print("Installed Viral Factory native plugins and bundled the Android Wan engine.")
+print("Installed Viral Factory native plugins and packaged the Wan executable in Android nativeLibraryDir.")
