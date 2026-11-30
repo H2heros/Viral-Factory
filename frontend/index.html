@@ -18,7 +18,7 @@
     <section class="intro">
       <div class="eyebrow">YOUR IDEA. YOUR VIDEO.</div>
       <h1>Donne vie à<br><span>tes idées.</span></h1>
-      <p>Imagine ton clip, choisis ton moteur et récupère un vrai fichier vidéo, sans abonnement à Viral Factory.</p>
+      <p>Décris simplement la vidéo que tu veux voir prendre vie.</p>
     </section>
     <section id="server-config" class="server-config panel">
       <div><b>Connexion au moteur local</b><span>Pour l'application Android, indique l'adresse IP du PC qui héberge le worker.</span></div>
@@ -38,8 +38,8 @@
     <section class="workspace">
       <div class="composer panel">
         <div class="panel-head"><div><span class="step">01</span><h2>Ton idée</h2></div><span class="tag">TEXT TO VIDEO</span></div>
-        <label for="prompt">Décris la vidéo que tu imagines</label>
-        <textarea id="prompt" maxlength="4000" placeholder="Ex. Une petite voiture rouge traverse une ville futuriste sous la pluie, caméra cinématographique, néons qui se reflètent sur le bitume…"></textarea>
+        <label for="prompt">Qu'est-ce que tu veux créer ?</label>
+        <textarea id="prompt" maxlength="4000" placeholder="Décris librement ta vidéo : le sujet, ce qui se passe, le décor, l'ambiance…"></textarea>
         <div class="prompt-foot"><span>Sois précis sur le sujet, l'action et l'ambiance.</span><span id="count">0 / 4000</span></div>
         <button id="plan-prompt" class="secondary">✦ Optimiser avec l'IA créative locale</button>
         <div id="plan-result" class="plan-result hidden"></div>
@@ -56,7 +56,8 @@
           <div id="local-engine-status" class="local-engine-status">Vérification du moteur local…</div>
           <div class="local-engine-actions">
             <button id="local-install-engine" class="secondary" type="button">Installer le moteur</button>
-            <button id="local-download-models" class="secondary" type="button">Télécharger les modèles (4,73 Go)</button>
+            <button id="local-download-models" class="secondary" type="button">Télécharger les modèles (4,67 Go)</button>
+            <button id="local-delete-models" class="secondary hidden" type="button">Supprimer les modèles téléchargés</button>
           </div>
           <div id="local-model-progress" class="local-model-progress hidden">
             <div class="progress-label"><span id="local-model-label">Préparation…</span><span id="local-model-percent">0%</span></div>
