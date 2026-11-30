@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 
 
 class JobStatus(str, Enum):
@@ -16,7 +16,6 @@ class JobCreate(BaseModel):
     duration_seconds: int = Field(default=9, ge=3, le=9)
     aspect_ratio: str = Field(default="9:16", pattern=r"^(9:16|16:9|1:1)$")
     resolution: str = Field(default="480p", pattern=r"^(480p|720p)$")
-
     model_config = {"extra": "forbid"}
 
 
@@ -30,6 +29,24 @@ class JobView(BaseModel):
     created_at: datetime
     updated_at: datetime
     error: str | None = None
+    artifact_url: str | None = None
+
+
+class WorkerClaim(BaseModel):
+    worker_id: str = Field(min_length=3, max_length=128, pattern=r"^[a-zA-Z0-9._-]+$")
+
+
+class WorkerLease(BaseModel):
+    worker_id: str = Field(min_length=3, max_length=128, pattern=r"^[a-zA-Z0-9._-]+$")
+    lease_token: str = Field(min_length=32, max_length=64)
+
+
+class WorkerFinish(WorkerLease):
+    artifact_url: HttpUrl
+
+
+class WorkerFail(WorkerLease):
+    error: str = Field(min_length=1, max_length=1000)
 
 
 class HealthView(BaseModel):
