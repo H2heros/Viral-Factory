@@ -36,6 +36,10 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000. Select LTX-2.5 to attempt a public hosted generation directly from the browser, or select LongCat and configure the local API/worker connection.
 
+## On-device generation roadmap
+
+See [docs/on-device-video-generation.md](docs/on-device-video-generation.md) for the Android-native, offline video-generation evaluation. The first target is a Vulkan-based Wan2.1 1.3B runtime; it is not yet integrated or validated on the Xiaomi 15T Pro. No local unlimited-generation claim is made until real-device tests pass.
+
 ## Tests
 
 Run python -m pytest -q from the backend directory. GitHub Actions also syntax-checks both browser scripts and builds an Android debug APK.
