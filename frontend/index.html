@@ -44,12 +44,26 @@
         <button id="plan-prompt" class="secondary">✦ Optimiser avec l'IA créative locale</button>
         <div id="plan-result" class="plan-result hidden"></div>
 <div class="controls">
-          <div class="control engine-control"><label for="engine">Moteur vidéo</label><select id="engine"><option value="ltx25" selected>LTX-2.5 · GPU public gratuit</option><option value="longcat">LongCat · GPU personnel</option></select></div>
+          <div class="control engine-control"><label for="engine">Moteur vidéo</label><select id="engine"><option value="ltx25" selected>LTX-2.5 · GPU public gratuit</option><option value="longcat">LongCat · GPU personnel</option><option value="wan-local">Wan2.1 · génération locale hors ligne</option></select></div>
           <div class="control"><label for="duration">Durée</label><select id="duration"><option value="3" selected>3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option><option value="6">6 secondes</option><option value="7">7 secondes</option><option value="8">8 secondes</option><option value="9">9 secondes</option></select></div>
           <div class="control"><label for="ratio">Format</label><select id="ratio"><option value="9:16">Vertical · 9:16</option><option value="16:9">Paysage · 16:9</option><option value="1:1">Carré · 1:1</option></select></div>
           <div class="control"><label>Qualité</label><div id="quality-label" class="fixed-value">HD · LTX-2.5</div></div>
         </div>
         <p id="engine-note" class="engine-note">Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées.</p>
+        <section id="local-engine-panel" class="local-engine-panel hidden">
+          <div class="local-engine-title"><b>Génération directement sur ce téléphone</b><span>WAN2.1 · VULKAN · OFFLINE</span></div>
+          <p>Le moteur et les modèles sont installés sur ton appareil. Les modèles occupent environ 4,73 Go. Leur téléchargement est bloqué sur le réseau mobile : Wi-Fi non facturé obligatoire.</p>
+          <div id="local-engine-status" class="local-engine-status">Vérification du moteur local…</div>
+          <div class="local-engine-actions">
+            <button id="local-install-engine" class="secondary" type="button">Installer le moteur</button>
+            <button id="local-download-models" class="secondary" type="button">Télécharger les modèles (4,73 Go)</button>
+          </div>
+          <div id="local-model-progress" class="local-model-progress hidden">
+            <div class="progress-label"><span id="local-model-label">Préparation…</span><span id="local-model-percent">0%</span></div>
+            <div class="progress-track"><div id="local-model-bar"></div></div>
+          </div>
+          <p class="fineprint">Premier test : 416 × 240, 8 images/s, 17 images (environ 2 secondes), 8 étapes. La qualité et la vitesse restent à valider sur ton téléphone.</p>
+        </section>
         <div id="voiceover-wrap">
         <label for="voiceover">Voix off (facultatif)</label>
         <textarea id="voiceover" maxlength="1000" class="voiceover" placeholder="Texte parlé dans la vidéo…"></textarea>
@@ -65,7 +79,7 @@
         </div>
         <div id="progress-wrap" class="progress-wrap hidden"><div class="progress-label"><span id="progress-label">Dans la file d'attente</span><span id="progress-percent">—</span></div><div class="progress-track"><div id="progress-bar"></div></div></div>
         <div id="error" class="error hidden"></div>
-        <a id="download" class="download hidden" href="#">Télécharger la vidéo <span>↓</span></a>
+        <a id="download" class="download hidden" href="#">Télécharger la vidéo <span>↓</span></a>\n        <button id="local-save-video" class="secondary hidden" type="button">Enregistrer dans la galerie</button>
         <button id="cancel-job" class="secondary hidden" type="button">Annuler la tâche en attente</button>
         <section class="history">
           <div class="history-head"><b>Créations récentes</b><button id="refresh-history" type="button">Actualiser</button></div>
