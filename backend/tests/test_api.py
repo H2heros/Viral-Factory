@@ -292,7 +292,7 @@ def test_job_store_persists_voiceover_text(tmp_path):
 
 def test_remote_client_requires_api_key(monkeypatch):
     monkeypatch.delenv("VIRAL_FACTORY_API_KEY", raising=False)
-    remote_client = TestClient(app, base_url="http://192.168.1.50")
+    remote_client = TestClient(app, client=("192.168.1.50", 12345))
     response = remote_client.post("/v1/jobs", json={
         "prompt": "A red balloon floats above the city"
     })
