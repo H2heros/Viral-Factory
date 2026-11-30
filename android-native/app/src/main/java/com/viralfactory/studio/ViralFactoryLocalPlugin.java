@@ -2,6 +2,7 @@ package com.viralfactory.studio;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -42,6 +43,16 @@ public class ViralFactoryLocalPlugin extends Plugin {
     private final AtomicBoolean generating = new AtomicBoolean(false);
     private volatile boolean cancelDownload = false;
     private volatile Process generationProcess;
+
+    private void startGenerationForeground() {
+        Intent intent = new Intent(getContext(), ViralFactoryGenerationService.class);
+        if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+        else getContext().startService(intent);
+    }
+
+    private void stopGenerationForeground() {
+        getContext().stopService(new Intent(getContext(), ViralFactoryGenerationService.class));
+    }
 
     private static final ModelFile[] MODELS = new ModelFile[] {
         new ModelFile("Wan2.1-T2V-1.3B-calibrated-Q4_K_S.gguf", 816061024L,
@@ -338,6 +349,13 @@ public class ViralFactoryLocalPlugin extends Plugin {
             call.reject("Installe d'abord le moteur et télécharge les trois fichiers du modèle.");
             return;
         }
+        try {
+            startGenerationForeground();
+        } catch (Exception e) {
+            generating.set(false);
+            call.reject("Impossible de démarrer le service de génération en arrière-plan : " + e.getMessage());
+            return;
+        }
         executor.execute(() -> {
             File output = outputFile();
             if (output.exists()) output.delete();
@@ -359,8 +377,8 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--sampling-method", "euler",
                     "--steps", "8",
                     "--flow-shift", "3.0",
-                    "-W", "416",
-                    "-H", "240",
+                    "-W", "240",
+                    "-H", "416",
                     "--video-frames", String.valueOf(frames),
                     "--fps", "8",
                     "--vae-tiling",
@@ -396,9 +414,10 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 generationProcess = null;
                 generating.set(false);
                 notifyListeners("localGenerationState", json("running", false));
+                stopGenerationForeground();
             }
         });
-        call.resolve(json("started", true, "width", 416, "height", 240, "fps", 8, "frames", frames));
+        call.resolve(json("started", true, "width", 240, "height", 416, "fps", 8, "frames", frames));
     }
 
     @PluginMethod
