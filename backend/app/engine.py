@@ -15,7 +15,7 @@ class LongCatEngine:
         adapter_present = Path(__file__).resolve().parents[1].joinpath(
             "worker", "longcat_inference.py"
         ).is_file()
-        cuda_visible = bool(os.getenv("CUDA_VISIBLE_DEVICES") not in {"", "-1"})
+        cuda_visible = os.getenv("CUDA_VISIBLE_DEVICES") != "-1"
         ready = source_present and not missing and adapter_present and cuda_visible
         return {
             "source_present": source_present,

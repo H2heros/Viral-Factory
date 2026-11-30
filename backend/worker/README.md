@@ -21,7 +21,7 @@ Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel. Le modèle e
 cd backend
 python -m pip install -r requirements.txt
 export VIRAL_FACTORY_WORKER_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-mkdir -p ../data\nexport VIRAL_FACTORY_DB_PATH="../data/viral-factory.sqlite3"
+mkdir -p ../data\nmkdir -p ../data\nexport VIRAL_FACTORY_DB_PATH="../data/viral-factory.sqlite3"
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 

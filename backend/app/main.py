@@ -162,10 +162,14 @@ async def worker_upload_artifact(
         if size < 16 or prefix[4:8] != b"ftyp":
             raise HTTPException(status_code=422, detail="Uploaded file is not a valid MP4 container")
         os.replace(temp_name, target)
-        result = job_store.finish(
-            job_id, worker_id, lease_token,
-            f"/v1/jobs/{job_id}/video", str(target),
-        )
+        try:
+            result = job_store.finish(
+                job_id, worker_id, lease_token,
+                f"/v1/jobs/{job_id}/video", str(target),
+            )
+        except Exception:
+            target.unlink(missing_ok=True)
+            raise
         return JobView(**result)
     except Exception:
         if os.path.exists(temp_name):

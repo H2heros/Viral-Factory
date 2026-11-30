@@ -33,6 +33,9 @@ def test_rejects_invalid_duration_and_extra_fields():
     assert client.post("/v1/jobs", json={
         "prompt": "A valid prompt for a test", "unexpected": True
     }).status_code == 422
+    assert client.post("/v1/jobs", json={
+        "prompt": "A valid prompt for a test", "resolution": "720p"
+    }).status_code == 422
 
 
 def test_cancel_queued_job():
@@ -188,3 +191,15 @@ def test_worker_upload_rejects_invalid_mp4(monkeypatch, tmp_path):
         files={"video": ("not-video.mp4", b"this is not an mp4", "video/mp4")},
     )
     assert uploaded.status_code == 422
+
+
+def test_expired_worker_lease_returns_job_to_queue(tmp_path, monkeypatch):
+    import app.store as store_module
+    store = JobStore(str(tmp_path / "lease-expiry.sqlite3"))
+    job = store.create(JobCreate(prompt="A balloon drifts above a city skyline"))
+    claim = store.claim("worker-old", lease_seconds=1)
+    monkeypatch.setattr(store_module.time, "time", lambda: claim["lease_expires_at"] + 2)
+    replacement = store.claim("worker-new", lease_seconds=120)
+    assert replacement["id"] == job["id"]
+    assert replacement["worker_id"] == "worker-new"
+    assert replacement["lease_token"] != claim["lease_token"]
