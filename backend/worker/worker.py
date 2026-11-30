@@ -76,15 +76,29 @@ def process_job(job: dict):
         "--request-json", str(request_path),
         "--output-file", str(out),
     ]
+    proc = None
+
+    def stop_process():
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGTERM)
+            else:
+                proc.terminate()
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGKILL)
+            else:
+                proc.kill()
+            proc.wait(timeout=10)
+
     try:
-        proc = subprocess.Popen(command, cwd=ROOT)
+        proc = subprocess.Popen(command, cwd=ROOT, start_new_session=(os.name == "posix"))
         while proc.poll() is None:
             if lost.wait(2):
-                proc.terminate()
-                try:
-                    proc.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+                stop_process()
                 raise RuntimeError("Worker lease lost; generation was stopped.")
         if proc.returncode != 0:
             raise RuntimeError(f"LongCat process exited with code {proc.returncode}.")
@@ -103,6 +117,9 @@ def process_job(job: dict):
             )
         response.raise_for_status()
         print(f"Job {job_id} completed: {response.json().get('artifact_url')}", flush=True)
+    except KeyboardInterrupt:
+        stop_process()
+        raise
     except Exception as exc:
         try:
             httpx.post(

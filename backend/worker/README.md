@@ -8,18 +8,29 @@ Le worker est séparé de l'API et doit être lancé uniquement sur une machine 
 
 ```bash
 git submodule update --init --recursive
-python -m pip install -r engine/LongCat-Video/requirements.txt
-pip install httpx
+conda create -n viral-factory-gpu python=3.10
+conda activate viral-factory-gpu
+
+# Stack CUDA 12.4 / PyTorch recommandée dans le quick start officiel LongCat
+pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+pip install ninja psutil packaging
+pip install flash_attn==2.7.4.post1
+pip install -r engine/LongCat-Video/requirements.txt
+
+# Dépendances du worker et poids officiels
+pip install -r backend/requirements.txt
+pip install "huggingface_hub[cli]"
 huggingface-cli download meituan-longcat/LongCat-Video --local-dir ./weights/LongCat-Video
 ```
 
-Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel, dans un environnement Python isolé. Le worker actuel exige un GPU NVIDIA compatible BF16 et suffisamment de VRAM.
+Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel, dans un environnement isolé. Le worker actuel exige un GPU NVIDIA compatible BF16 et suffisamment de VRAM.
 
 ## 2. Démarrer l'API locale
 
+Dans un second terminal :
+
 ```bash
 cd backend
-python -m pip install -r requirements.txt
 export VIRAL_FACTORY_WORKER_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 mkdir -p ../data
 export VIRAL_FACTORY_DB_PATH="../data/viral-factory.sqlite3"
@@ -39,7 +50,7 @@ export VIRAL_FACTORY_WORKER_ID=ma-machine-gpu
 python backend/worker/worker.py
 ```
 
-Le worker réclame les tâches, renouvelle son bail toutes les 30 secondes, lance uniquement le script LongCat fixe, vérifie le conteneur MP4, puis téléverse le résultat vers l'API locale. Ctrl+C arrête le processus de polling.
+Le worker réclame les tâches, renouvelle son bail toutes les 30 secondes, lance uniquement le script LongCat fixe, vérifie le conteneur MP4, puis téléverse le résultat vers l'API locale. Ctrl+C arrête le processus de génération et le worker.
 
 ## Capacités et limites actuelles
 
@@ -49,3 +60,7 @@ Le worker réclame les tâches, renouvelle son bail toutes les 30 secondes, lanc
 - Les durées de 3 à 9 secondes sont converties en nombres d'images compatibles avec la contrainte temporelle 4n+1 du pipeline, à 15 fps.
 - Les checkpoints ne sont pas inclus dans Git et doivent être téléchargés séparément.
 - Aucun test de génération n'est revendiqué tant qu'un rendu réel n'a pas été obtenu sur GPU.
+
+## Référence
+
+Le guide d'installation, les versions CUDA/PyTorch, le téléchargement des checkpoints et la commande de génération doivent rester alignés sur le [quick start officiel LongCat-Video](https://github.com/meituan-longcat/LongCat-Video#quick-start).
