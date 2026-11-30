@@ -23,7 +23,7 @@ pip install "huggingface_hub[cli]"
 huggingface-cli download meituan-longcat/LongCat-Video --local-dir ./weights/LongCat-Video
 ```
 
-Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel, dans un environnement isolé. Le worker actuel exige un GPU NVIDIA compatible BF16 et suffisamment de VRAM.
+Utiliser le stack CUDA/PyTorch recommandé par le dépôt officiel, dans un environnement isolé. Le worker exige un ou plusieurs GPU NVIDIA compatibles BF16 et suffisamment de VRAM. LongCat utilise le parallélisme de contexte officiel quand plusieurs GPU sont configurés.
 
 ## 2. Démarrer l'API locale
 
@@ -47,6 +47,7 @@ Depuis la racine du dépôt, dans le même environnement CUDA/Python :
 export VIRAL_FACTORY_API_URL=http://127.0.0.1:8000
 export VIRAL_FACTORY_WORKER_KEY="LA_MEME_CLE"
 export VIRAL_FACTORY_WORKER_ID=ma-machine-gpu
+export LONGCAT_GPU_COUNT=1
 python backend/worker/worker.py
 ```
 
@@ -54,7 +55,7 @@ Le worker réclame les tâches, renouvelle son bail toutes les 30 secondes, lanc
 
 ## Capacités et limites actuelles
 
-- Un seul GPU visible par worker.
+- Un ou plusieurs GPU NVIDIA visibles sur une même machine ; régler `LONGCAT_GPU_COUNT` sur le nombre de GPU à utiliser. Le nombre doit correspondre aux GPU réellement visibles.
 - 480p uniquement ; le mode 720p n'est pas activé.
 - Le ratio 9:16, 16:9 ou 1:1 est transmis au pipeline sous forme de dimensions dédiées ; chaque forme doit encore être visuellement validée sur GPU.
 - Les durées de 3 à 9 secondes sont converties en nombres d'images compatibles avec la contrainte temporelle 4n+1 du pipeline, à 15 fps.

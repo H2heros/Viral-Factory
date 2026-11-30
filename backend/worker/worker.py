@@ -21,6 +21,7 @@ SOURCE = Path(os.getenv("LONGCAT_SOURCE_DIR", ROOT / "engine" / "LongCat-Video")
 CHECKPOINTS = Path(os.getenv("LONGCAT_CHECKPOINT_DIR", ROOT / "weights" / "LongCat-Video")).resolve()
 OUTPUTS = Path(os.getenv("VIRAL_FACTORY_OUTPUT_DIR", ROOT / "outputs")).resolve()
 HEARTBEAT_SECONDS = 30
+GPU_COUNT = max(1, int(os.getenv("LONGCAT_GPU_COUNT", "1")))
 
 
 def headers():
@@ -69,8 +70,9 @@ def process_job(job: dict):
     heartbeat.start()
     command = [
         sys.executable, "-m", "torch.distributed.run",
-        "--standalone", "--nnodes=1", "--nproc_per_node=1",
+        "--standalone", "--nnodes=1", f"--nproc_per_node={GPU_COUNT}",
         str(ROOT / "backend" / "worker" / "longcat_inference.py"),
+        "--context-parallel-size", str(GPU_COUNT),
         "--source-dir", str(SOURCE),
         "--checkpoint-dir", str(CHECKPOINTS),
         "--request-json", str(request_path),
@@ -141,6 +143,7 @@ def main():
     print(f"Viral Factory worker {WORKER_ID} -> {API}", flush=True)
     print(f"LongCat source: {SOURCE}", flush=True)
     print(f"LongCat checkpoints: {CHECKPOINTS}", flush=True)
+    print(f"Visible GPUs requested: {GPU_COUNT}", flush=True)
     while True:
         try:
             response = httpx.post(

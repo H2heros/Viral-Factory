@@ -20,6 +20,7 @@ def parse_args():
     parser.add_argument("--checkpoint-dir", required=True, type=Path)
     parser.add_argument("--request-json", required=True, type=Path)
     parser.add_argument("--output-file", required=True, type=Path)
+    parser.add_argument("--context-parallel-size", type=int, default=1)
     return parser.parse_args()
 
 
@@ -73,8 +74,11 @@ def main() -> int:
 
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU is required; CPU generation is not supported.")
-    if torch.cuda.device_count() != 1:
-        raise SystemExit("This initial adapter requires exactly one visible GPU.")
+    gpu_count = torch.cuda.device_count()
+    if args.context_parallel_size < 1 or gpu_count != args.context_parallel_size:
+        raise SystemExit(
+            f"Expected {args.context_parallel_size} visible GPUs, found {gpu_count}."
+        )
     if not torch.cuda.is_bf16_supported():
         raise SystemExit("The selected GPU does not support BF16 required by this checkpoint.")
     initialized_here = False
@@ -88,8 +92,8 @@ def main() -> int:
         local_rank = rank % torch.cuda.device_count()
         torch.cuda.set_device(local_rank)
         init_context_parallel(
-            context_parallel_size=1, global_rank=dist.get_rank(),
-            world_size=dist.get_world_size(),
+            context_parallel_size=args.context_parallel_size,
+            global_rank=dist.get_rank(), world_size=dist.get_world_size(),
         )
         cp_split_hw = context_parallel_util.get_optimal_split(
             context_parallel_util.get_cp_size()
