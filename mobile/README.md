@@ -17,4 +17,4 @@ The GitHub Actions workflow "Android debug APK" creates a debug APK on pushes th
 
 The backend rejects requests from other devices when VIRAL_FACTORY_API_KEY is unset. Do not use an open or untrusted Wi-Fi network: this test setup uses local HTTP, not TLS. Do not forward port 8000 to the public internet.
 
-The APK does not contain model weights, a GPU runtime, or a backend server. Those stay on the GPU computer. The phone is only the user interface.
+This private debug APK explicitly allows HTTP mixed content only to reach the user-selected LAN backend during testing. Do not reuse this network setting for a public or production release; production must use HTTPS and remove the cleartext/mixed-content allowances.\n\nThe APK does not contain model weights, a GPU runtime, or a backend server. Those stay on the GPU computer. The phone is only the user interface.
