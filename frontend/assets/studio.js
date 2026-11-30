@@ -35,16 +35,19 @@ async function refreshLocalStatus(){
   }catch(e){$("local-engine-status").textContent="État local indisponible : "+e.message;}
 }
 if($("engine")){
+  let savedRatio=null;
   const updateEnginePanel=()=>{
     const local=$("engine").value==="wan-local";
     $("local-engine-panel")?.classList.toggle("hidden",!local);
     $("server-config")?.classList.toggle("hidden",local);
+    if(local&&savedRatio===null){savedRatio=$("ratio").value;$("ratio").value="16:9";}
+    else if(!local&&savedRatio!==null){$("ratio").value=savedRatio;savedRatio=null;}
     $("engine-note").textContent=local
       ?"Mode local : après installation des modèles, le prompt et le rendu restent sur ce téléphone. Aucun compte, abonnement, crédit ou serveur GPU n’est utilisé. Le premier test est volontairement court."
       :($("engine").value==="ltx25"
         ?"Sans GPU local ni compte Hugging Face : prompt transmis directement au Space public Lightricks. File et quota gratuits limités. N’envoie pas d’informations privées."
         :"LongCat nécessite un worker GPU personnel compatible.");
-    $("quality-label").textContent=local?"Test local · 416×240":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
+    $("quality-label").textContent=local?"Test local · 416×240 · 16:9":($("engine").value==="ltx25"?"HD · LTX-2.5":"GPU personnel");
     $("duration").disabled=local;
     $("ratio").disabled=local;
     $("generate").disabled=local?$("generate").disabled:false;
@@ -108,7 +111,7 @@ $("generate").addEventListener("click",async()=>{const prompt=$("prompt").value.
   catch(e){$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer ma vidéo";showError(e.message);}
   return;
 }if($("engine")?.value==="ltx25"){if(!window.ViralFactoryLTX){showError("Le moteur LTX-2.5 n’est pas encore chargé. Recharge la page.");return;}await window.ViralFactoryLTX(prompt);return;}const button=$("generate");button.disabled=true;button.querySelector("span").textContent="Envoi de la demande…";try{const job=await api("/v1/jobs",{method:"POST",body:JSON.stringify({prompt,negative_prompt:activeNegativePrompt,voiceover_text:$("voiceover").value.trim(),duration_seconds:Number($("duration").value),aspect_ratio:$("ratio").value,resolution:"480p"})});if(!job||typeof job.id!=="string"||!job.id.trim())throw new Error("Le serveur n'a pas renvoyé d'identifiant de tâche valide.");activeJob=job.id;localStorage.setItem("vf-active-job",activeJob);showJobPlaceholder(job);setProgress(job.status||"queued");button.querySelector("span").textContent="Génération en cours…";if(pollHandle)clearInterval(pollHandle);pollHandle=setInterval(refreshJob,4000);await refreshJob();await refreshHistory();}catch(e){showError(e.message);button.disabled=false;button.querySelector("span").textContent="Créer ma vidéo";}});
-$("cancel-job").addEventListener("click",async()=>{if(!activeJob)return;const button=$("cancel-job");button.disabled=true;try{const job=await api("/v1/jobs/"+activeJob+"/cancel",{method:"POST"});setProgress(job.status);if(pollHandle)clearInterval(pollHandle);$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer une autre vidéo";localStorage.removeItem("vf-active-job");showError("La tâche en attente a été annulée.");await refreshHistory();}catch(e){showError(e.message);}finally{button.disabled=false;}});
+$("cancel-job").addEventListener("click",async()=>{const button=$("cancel-job");if($("engine")?.value==="wan-local"&&localPlugin){button.disabled=true;try{await localPlugin.stopGeneration();showError("Arrêt de la génération locale demandé.");}catch(e){showError(e.message);}finally{button.disabled=false;}return;}if(!activeJob)return;button.disabled=true;try{const job=await api("/v1/jobs/"+activeJob+"/cancel",{method:"POST"});setProgress(job.status);if(pollHandle)clearInterval(pollHandle);$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer une autre vidéo";localStorage.removeItem("vf-active-job");showError("La tâche en attente a été annulée.");await refreshHistory();}catch(e){showError(e.message);}finally{button.disabled=false;}});
 $("refresh-history").addEventListener("click",refreshHistory);
 $("save-server").addEventListener("click",()=>{localStorage.setItem("vf-server-url",serverBase());localStorage.setItem("vf-api-key",$("server-key").value.trim());checkHealth();refreshHistory();});
 checkHealth();refreshHistory();
