@@ -21,3 +21,10 @@
 .history{margin-top:22px;border-top:1px solid #ffffff14;padding-top:15px}.history-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.history-head b{font-size:12px}.history-head button{border:0;background:transparent;color:#9f90e8;font-size:10px;cursor:pointer}.history-list{display:grid;gap:7px;max-height:240px;overflow:auto}.history-item{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:10px;border:1px solid #ffffff12;border-radius:9px;background:#0d121d;color:#dfe4f0;text-align:left;cursor:pointer}.history-item.selected{border-color:#a78bfa88;background:#a78bfa12}.history-prompt{font-size:11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.history-item small,.history-empty{font-size:9px;color:#8f9ab0}.history-empty{padding:8px}
 
 .engine-control{grid-column:span 2}.engine-note{margin:0 0 16px;padding:11px 13px;border:1px solid #e8b75b55;border-radius:10px;background:#e8b75b0d;color:#d9c89e;font-size:10px;line-height:1.5}@media(max-width:480px){.engine-control{grid-column:span 2}}
+
+.device-diagnostics{margin-bottom:18px}
+.device-diagnostics-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.device-diagnostics-head h2{font-size:17px;margin:5px 0 0}
+.device-diagnostics>p{font-size:11px;color:var(--muted);max-width:760px;margin:12px 0}
+.device-report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#0b1019;border:1px solid #30394d;border-radius:10px;padding:13px;color:#cbd5e1;font:11px/1.6 ui-monospace,SFMono-Regular,monospace;margin:12px 0 0}
+.device-diagnostics .secondary{max-width:260px}
