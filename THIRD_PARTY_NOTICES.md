@@ -16,3 +16,22 @@ The backend pins Python package versions in `backend/requirements.txt`. The GPU 
 ## Viral Factory code
 
 This repository does not yet declare a project-wide license for original Viral Factory code. The upstream LongCat license applies only to the upstream components it covers; it does not automatically license the rest of this repository.
+
+## stable-diffusion.cpp Android video runtime
+
+- Upstream repository: https://github.com/leejet/stable-diffusion.cpp
+- Pinned as a Git submodule at `engine/wan/stable-diffusion.cpp`, revision `e31a86ce9110b11a98bd5990c329093244c2d1e3`.
+- Upstream code is MIT-licensed. Preserve its `LICENSE` file and copyright notice with redistributed source and binaries.
+- This is a separate inference engine from the Meituan LongCat submodule.
+
+## Wan2.1 mobile model pack
+
+- Base generator: Wan-AI/Wan2.1-T2V-1.3B, Apache License 2.0.
+- Quantized generator and companion pack: off-grid-ai/Wan2.1-T2V-1.3B-GGUF and off-grid-ai/Video-Companions-GGUF.
+- The model pack contains the calibrated Q4_K_S generator, UMT5-XXL Q4_K_M text encoder and Wan 2.1 VAE. Model weights are not committed to this repository; they are downloaded separately and verified against `engine/wan/MODEL_PACK_LOCK.json`.
+- Attribution: Wan team (Alibaba); UMT5-XXL by Google, GGUF conversion by city96; Wan VAE repackaged by Comfy-Org; quantization and calibrated Q4 conversion by Off Grid AI.
+- The listed model files are distributed under Apache-2.0 according to their source model cards. Retain the original notices and license terms.
+
+## Qualcomm MobileWan research
+
+MobileWan is evaluated only as a future research candidate. No MobileWan source code or model weights are currently integrated into Viral Factory. Its published mobile acceleration target is Qualcomm Snapdragon hardware; do not imply support on MediaTek.
