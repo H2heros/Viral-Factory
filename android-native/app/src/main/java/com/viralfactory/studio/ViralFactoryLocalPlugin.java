@@ -419,6 +419,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
         executor.execute(() -> {
             File output = outputFile();
             if (output.exists()) output.delete();
+            StringBuilder tail = new StringBuilder();
             try {
                 try (FileOutputStream reset = new FileOutputStream(diagnosticsFile(), false)) {
                     reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\n" + memorySnapshot() + "\n"
@@ -470,7 +471,6 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 builder.directory(getContext().getFilesDir());
                 builder.redirectErrorStream(true);
                 generationProcess = builder.start();
-                StringBuilder tail = new StringBuilder();
                 Process runningProcess = generationProcess;
                 Thread outputReader = new Thread(() -> {
                     try (BufferedReader reader = new BufferedReader(new InputStreamReader(runningProcess.getInputStream()))) {
@@ -480,6 +480,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                                 if (tail.length() > 6000) tail.delete(0, 2500);
                                 tail.append(line).append('\n');
                             }
+                            logDiagnostic(line);
                             JSObject event = new JSObject();
                             event.put("message", line);
                             notifyListeners("localGenerationLog", event);
