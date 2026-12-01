@@ -40,7 +40,7 @@ Open http://127.0.0.1:8000. Select LTX-2.5 to attempt a public hosted generation
 
 ## On-device generation roadmap
 
-See [docs/on-device-video-generation.md](docs/on-device-video-generation.md) and [engine/wan/README.md](engine/wan/README.md) for the Android-native evaluation. The app now contains a real Vulkan hardware probe; the Wan2.1 runtime and weights are pinned but not yet packaged or tested on the Xiaomi 15T Pro. No local unlimited-generation claim is made until real-device tests pass.
+See [docs/MEDIATEK_NPU_VIDEO_ROADMAP.md](docs/MEDIATEK_NPU_VIDEO_ROADMAP.md), [docs/on-device-video-generation.md](docs/on-device-video-generation.md), and [engine/wan/README.md](engine/wan/README.md) for the Android-native evaluation and the MediaTek NPU integration plan. The app now contains a real Vulkan hardware probe; the Wan2.1 runtime and weights are pinned but not yet packaged or tested on the Xiaomi 15T Pro. No local unlimited-generation claim is made until real-device tests pass.
 
 ## Tests
 
