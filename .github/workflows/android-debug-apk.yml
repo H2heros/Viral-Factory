@@ -113,6 +113,14 @@ jobs:
           PY
       - name: Sync web studio into Android app
         run: npx cap sync android
+      # Keep the debug signing identity stable across ephemeral GitHub runners.
+      # This prevents Android from requiring uninstall (and deleting app data/models)
+      # every time a new test APK is built.
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: viral-factory-android-debug-keystore-v1
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
       - name: Audit packaged Android native binaries
