@@ -421,8 +421,8 @@ public class ViralFactoryLocalPlugin extends Plugin {
             if (output.exists()) output.delete();
             try {
                 try (FileOutputStream reset = new FileOutputStream(diagnosticsFile(), false)) {
-                    reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\\n" + memorySnapshot() + "\n"
-                        + "Frames=" + frames + ", resolution=240x416, steps=8\\n")
+                    reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\n" + memorySnapshot() + "\n"
+                        + "Frames=" + frames + ", resolution=240x416, steps=8\n")
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
                 if (!allModelsValid()) throw new Exception("Le contrôle SHA-256 des modèles a échoué. Les fichiers sont conservés ; aucun nouveau téléchargement n'a été lancé.");
@@ -485,7 +485,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                             notifyListeners("localGenerationLog", event);
                         }
                     } catch (Exception readError) {
-                        synchronized (tail) { tail.append("\\n[lecture des logs interrompue] ").append(readError.getMessage()); }
+                        synchronized (tail) { tail.append("\n[lecture des logs interrompue] ").append(readError.getMessage()); }
                     }
                 }, "ViralFactoryEngineLogs");
                 outputReader.start();
