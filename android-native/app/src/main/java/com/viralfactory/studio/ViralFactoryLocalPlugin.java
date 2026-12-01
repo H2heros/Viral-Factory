@@ -180,30 +180,41 @@ public class ViralFactoryLocalPlugin extends Plugin {
         }
     }
 
+    private boolean modelMarkerValid(ModelFile model) {
+        File file = new File(modelDir(), model.name);
+        File marker = verificationMarker(model);
+        if (!file.isFile() || file.length() != model.bytes || !marker.isFile()) return false;
+        String expected = model.bytes + ":" + file.lastModified() + ":" + model.sha;
+        try (InputStream in = new FileInputStream(marker)) {
+            byte[] bytes = new byte[(int) marker.length()];
+            int offset = 0;
+            while (offset < bytes.length) {
+                int n = in.read(bytes, offset, bytes.length - offset);
+                if (n < 0) break;
+                offset += n;
+            }
+            return expected.equals(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private boolean modelValid(ModelFile model) {
         File file = new File(modelDir(), model.name);
         if (!file.isFile() || file.length() != model.bytes) return false;
-        String expected = model.bytes + ":" + file.lastModified() + ":" + model.sha;
-        File marker = verificationMarker(model);
+        if (modelMarkerValid(model)) return true;
         try {
-            if (marker.isFile()) {
-                byte[] bytes = new byte[(int) marker.length()];
-                try (InputStream in = new FileInputStream(marker)) {
-                    int offset = 0;
-                    while (offset < bytes.length) {
-                        int n = in.read(bytes, offset, bytes.length - offset);
-                        if (n < 0) break;
-                        offset += n;
-                    }
-                }
-                if (expected.equals(new String(bytes, java.nio.charset.StandardCharsets.UTF_8))) return true;
-            }
             if (!model.sha.equals(sha256(file))) return false;
             writeVerificationMarker(file, model);
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private boolean allModelsMarkedValid() {
+        for (ModelFile model : MODELS) if (!modelMarkerValid(model)) return false;
+        return true;
     }
 
     private boolean modelFilesPresent() {
@@ -226,7 +237,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
         long available = dir.getUsableSpace();
         result.put("engineBundled", assetEngineAvailable());
         result.put("engineInstalled", binaryFile().isFile() && binaryFile().canExecute());
-        result.put("modelsReady", allModelsValid());
+        result.put("modelsReady", allModelsMarkedValid());
         result.put("modelsTotalBytes", MODEL_PACK_BYTES);
         result.put("availableBytes", available);
         result.put("unmeteredNetwork", hasUnmeteredNetwork());
@@ -238,7 +249,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
             JSObject item = new JSObject();
             item.put("sizeBytes", f.exists() ? f.length() : 0);
             item.put("expectedBytes", model.bytes);
-            item.put("verified", modelValid(model));
+            item.put("verified", modelMarkerValid(model));
             files.put(model.name, item);
         }
         result.put("files", files);
