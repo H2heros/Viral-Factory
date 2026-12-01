@@ -393,23 +393,36 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 builder.redirectErrorStream(true);
                 generationProcess = builder.start();
                 StringBuilder tail = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(generationProcess.getInputStream()))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        if (tail.length() > 6000) tail.delete(0, 2500);
-                        tail.append(line).append('\n');
-                        JSObject event = new JSObject();
-                        event.put("message", line);
-                        notifyListeners("localGenerationLog", event);
+                Process runningProcess = generationProcess;
+                Thread outputReader = new Thread(() -> {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(runningProcess.getInputStream()))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            synchronized (tail) {
+                                if (tail.length() > 6000) tail.delete(0, 2500);
+                                tail.append(line).append('\n');
+                            }
+                            JSObject event = new JSObject();
+                            event.put("message", line);
+                            notifyListeners("localGenerationLog", event);
+                        }
+                    } catch (Exception readError) {
+                        synchronized (tail) { tail.append("\\n[lecture des logs interrompue] ").append(readError.getMessage()); }
                     }
-                }
-                boolean finished = generationProcess.waitFor(10, TimeUnit.MINUTES);
+                }, "ViralFactoryEngineLogs");
+                outputReader.start();
+
+                // Enforce the deadline independently from stdout. Reading the
+                // process pipe first can block forever when the native engine hangs.
+                boolean finished = runningProcess.waitFor(10, TimeUnit.MINUTES);
                 if (!finished) {
-                    generationProcess.destroy();
-                    if (!generationProcess.waitFor(5, TimeUnit.SECONDS)) generationProcess.destroyForcibly();
-                    throw new Exception("Le moteur n'a pas terminé après 10 minutes. La génération est arrêtée pour éviter un chargement infini et de faire chauffer inutilement le téléphone. Cela indique un blocage ou une incompatibilité du moteur avec l'appareil.");
+                    runningProcess.destroy();
+                    if (!runningProcess.waitFor(5, TimeUnit.SECONDS)) runningProcess.destroyForcibly();
+                    outputReader.join(5000);
+                    throw new Exception("Le moteur n'a pas terminé après 10 minutes. Le processus a été arrêté. Consulte les derniers messages techniques pour identifier une incompatibilité ou un manque de mémoire.");
                 }
-                int exit = generationProcess.exitValue();
+                outputReader.join(5000);
+                int exit = runningProcess.exitValue();
                 generationProcess = null;
                 if (exit != 0 || !output.isFile() || output.length() < 1024) {
                     throw new Exception("Le moteur s'est arrêté (code " + exit + "). " + tail.toString());
