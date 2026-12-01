@@ -119,6 +119,17 @@ if(localPlugin){
   $("local-save-video")?.addEventListener("click",async()=>{
     try{const r=await localPlugin.saveVideo();$("local-save-video").textContent="Vidéo enregistrée dans Movies / Viral Factory";}catch(e){showError(e.message);}
   });
+  $("local-show-diagnostics")?.addEventListener("click",async()=>{
+    const button=$("local-show-diagnostics"),output=$("local-diagnostics-output");
+    button.disabled=true;
+    try{
+      const report=await localPlugin.getGenerationDiagnostics();
+      output.textContent=report.text||"Aucun journal disponible.";
+      output.classList.remove("hidden");
+      button.textContent="Actualiser le diagnostic du moteur";
+    }catch(e){showError("Lecture du diagnostic : "+e.message);}
+    finally{button.disabled=false;}
+  });
 }
 $("generate").addEventListener("click",async()=>{const prompt=$("prompt").value.trim();$("error").classList.add("hidden");$("download").classList.add("hidden");$("local-save-video")?.classList.add("hidden");if(prompt.length<8){showError("Décris ton idée avec au moins 8 caractères.");return;}if($("engine")?.value==="wan-local"){
   if(!localPlugin){showError("Installe l’APK Android Viral Factory avec le moteur local intégré.");return;}
