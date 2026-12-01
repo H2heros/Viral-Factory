@@ -74,3 +74,6 @@ footer,
 .local-engine-panel .fineprint { text-align:left; }
 #local-delete-models { border-color:#ff8b8b55; color:#ffb6b6; background:#ff77770b; }
 #local-model-progress { display:block; }
+
+
+.local-diagnostics-output{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#10151d;color:#d9e3ee;border:1px solid #354052;border-radius:10px;padding:12px;font:11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:text;-webkit-user-select:text}
