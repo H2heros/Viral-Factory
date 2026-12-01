@@ -121,10 +121,10 @@ public class ViralFactoryLocalPlugin extends Plugin {
             try (BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 while ((line = in.readLine()) != null) {
-                    synchronized (output) { output.append(line).append('\\n'); }
+                    synchronized (output) { output.append(line).append('\n'); }
                 }
             } catch (Exception e) {
-                synchronized (output) { output.append("[lecture liste périphériques] ").append(e.getMessage()).append('\\n'); }
+                synchronized (output) { output.append("[lecture liste périphériques] ").append(e.getMessage()).append('\n'); }
             }
         }, "ViralFactoryDeviceList");
         reader.start();
@@ -138,7 +138,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
         int code = process.exitValue();
         String result;
         synchronized (output) { result = output.toString(); }
-        logDiagnostic("LIST-DEVICES exit=" + code + "\\n" + result);
+        logDiagnostic("LIST-DEVICES exit=" + code + "\n" + result);
         if (code != 0) throw new Exception("Le moteur ne parvient pas à énumérer ses périphériques (code " + code + "). " + result);
         if (!result.toLowerCase(Locale.ROOT).contains("vulkan")) {
             throw new Exception("Aucun périphérique Vulkan n'est exposé au moteur sur ce téléphone. Le rendu GPU est arrêté avant de bloquer Android. Périphériques détectés : " + result);
@@ -421,7 +421,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
             if (output.exists()) output.delete();
             try {
                 try (FileOutputStream reset = new FileOutputStream(diagnosticsFile(), false)) {
-                    reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\\n" + memorySnapshot() + "\\n"
+                    reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\\n" + memorySnapshot() + "\n"
                         + "Frames=" + frames + ", resolution=240x416, steps=8\\n")
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
@@ -431,7 +431,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 String devices = listVulkanDevices();
                 String vulkanDevice = "vulkan0";
                 for (String line : devices.split("\\r?\\n")) {
-                    String candidate = line.trim().split("[\\\\s\\\\t]+")[0].replace(":", "");
+                    String candidate = line.trim().split("[\\s\\t]+")[0].replace(":", "");
                     if (candidate.toLowerCase(Locale.ROOT).matches("vulkan[0-9]+")) {
                         vulkanDevice = candidate.toLowerCase(Locale.ROOT);
                         break;
