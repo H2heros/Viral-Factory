@@ -96,7 +96,7 @@ if(localPlugin){
     }catch(e){showError("Vidéo générée, mais impossible de l’afficher : "+e.message);}
     await refreshLocalStatus();
   });
-  localPlugin.addListener("localGenerationError",p=>showError("Génération locale : "+p.message));
+  localPlugin.addListener("localGenerationError",async p=>{setProgress("failed");showError("Génération locale : "+p.message);await refreshLocalStatus();});
   localPlugin.addListener("localGenerationState",async p=>{if(!p.running){$("generate").disabled=false;$("generate").querySelector("span").textContent="Créer ma vidéo";await refreshLocalStatus();}});
   $("local-install-engine")?.addEventListener("click",async()=>{
     $("local-install-engine").disabled=true;
