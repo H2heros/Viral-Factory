@@ -96,7 +96,7 @@ public class ViralFactoryLocalPlugin extends Plugin {
 
     private synchronized void logDiagnostic(String message) {
         try (FileOutputStream out = new FileOutputStream(diagnosticsFile(), true)) {
-            String line = java.time.Instant.now().toString() + " " + message + "\\n";
+            String line = java.time.Instant.now().toString() + " " + message + "\n";
             out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             out.flush();
         } catch (Exception ignored) { }
