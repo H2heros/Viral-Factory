@@ -2,6 +2,7 @@ package com.viralfactory.studio;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -24,6 +25,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -33,6 +35,7 @@ import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "ViralFactoryLocal")
@@ -85,6 +88,62 @@ public class ViralFactoryLocalPlugin extends Plugin {
 
     private File outputFile() {
         return new File(getContext().getCacheDir(), "viral-factory-local.webm");
+    }
+
+    private File diagnosticsFile() {
+        return new File(getContext().getCacheDir(), "viral-factory-engine.log");
+    }
+
+    private synchronized void logDiagnostic(String message) {
+        try (FileOutputStream out = new FileOutputStream(diagnosticsFile(), true)) {
+            String line = java.time.Instant.now().toString() + " " + message + "\\n";
+            out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.flush();
+        } catch (Exception ignored) { }
+    }
+
+    private String memorySnapshot() {
+        ActivityManager manager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        if (manager != null) manager.getMemoryInfo(info);
+        return "RAM available=" + (info.availMem / 1048576L) + " MiB"
+            + ", lowMemory=" + info.lowMemory
+            + ", appPss=" + (android.os.Debug.getPss()) + " KiB";
+    }
+
+    private String listVulkanDevices() throws Exception {
+        Process process = new ProcessBuilder(binaryFile().getAbsolutePath(), "--list-devices")
+            .directory(getContext().getFilesDir())
+            .redirectErrorStream(true)
+            .start();
+        StringBuilder output = new StringBuilder();
+        Thread reader = new Thread(() -> {
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    synchronized (output) { output.append(line).append('\\n'); }
+                }
+            } catch (Exception e) {
+                synchronized (output) { output.append("[lecture liste périphériques] ").append(e.getMessage()).append('\\n'); }
+            }
+        }, "ViralFactoryDeviceList");
+        reader.start();
+        if (!process.waitFor(20, TimeUnit.SECONDS)) {
+            process.destroy();
+            if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly();
+            reader.join(2000);
+            throw new Exception("Le diagnostic du moteur (--list-devices) dépasse 20 secondes. " + output);
+        }
+        reader.join(3000);
+        int code = process.exitValue();
+        String result;
+        synchronized (output) { result = output.toString(); }
+        logDiagnostic("LIST-DEVICES exit=" + code + "\\n" + result);
+        if (code != 0) throw new Exception("Le moteur ne parvient pas à énumérer ses périphériques (code " + code + "). " + result);
+        if (!result.toLowerCase(Locale.ROOT).contains("vulkan")) {
+            throw new Exception("Aucun périphérique Vulkan n'est exposé au moteur sur ce téléphone. Le rendu GPU est arrêté avant de bloquer Android. Périphériques détectés : " + result);
+        }
+        return result;
     }
 
     private boolean hasUnmeteredNetwork() {
@@ -335,9 +394,9 @@ public class ViralFactoryLocalPlugin extends Plugin {
         String prompt = call.getString("prompt", "").trim();
         Integer requestedFrames = call.getInt("frames");
         int frames = requestedFrames == null ? 25 : requestedFrames;
-        if (frames != 25 && frames != 41 && frames != 81) {
+        if (frames != 17 && frames != 25 && frames != 41 && frames != 81) {
             generating.set(false);
-            call.reject("Durée non prise en charge. Choisis 3, 5 ou 10 secondes.");
+            call.reject("Durée non prise en charge. Choisis 2, 3, 5 ou 10 secondes.");
             return;
         }
         if (prompt.length() < 8 || prompt.length() > 3500) {
@@ -361,14 +420,31 @@ public class ViralFactoryLocalPlugin extends Plugin {
             File output = outputFile();
             if (output.exists()) output.delete();
             try {
-                if (!allModelsValid()) throw new Exception("Le contrôle SHA-256 des modèles a échoué. Supprime les modèles et télécharge-les à nouveau.");
+                try (FileOutputStream reset = new FileOutputStream(diagnosticsFile(), false)) {
+                    reset.write(("VIRAL FACTORY ENGINE DIAGNOSTICS\\n" + memorySnapshot() + "\\n"
+                        + "Frames=" + frames + ", resolution=240x416, steps=8\\n")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                if (!allModelsValid()) throw new Exception("Le contrôle SHA-256 des modèles a échoué. Les fichiers sont conservés ; aucun nouveau téléchargement n'a été lancé.");
+                // Verify that the native runtime can enumerate the actual phone's
+                // Vulkan devices before starting the memory-intensive video model.
+                String devices = listVulkanDevices();
+                String vulkanDevice = "vulkan0";
+                for (String line : devices.split("\\r?\\n")) {
+                    String candidate = line.trim().split("[\\\\s\\\\t]+")[0].replace(":", "");
+                    if (candidate.toLowerCase(Locale.ROOT).matches("vulkan[0-9]+")) {
+                        vulkanDevice = candidate.toLowerCase(Locale.ROOT);
+                        break;
+                    }
+                }
+                logDiagnostic("START GENERATION " + memorySnapshot() + ", backend=" + vulkanDevice);
                 File models = modelDir();
                 String diffusion = new File(models, MODELS[0].name).getAbsolutePath();
                 String textEncoder = new File(models, MODELS[1].name).getAbsolutePath();
                 String vae = new File(models, MODELS[2].name).getAbsolutePath();
                 ProcessBuilder builder = new ProcessBuilder(
                     binaryFile().getAbsolutePath(),
-                    "--mode", "vid_gen",
+                    "-M", "vid_gen",
                     "--diffusion-model", diffusion,
                     "--vae", vae,
                     "--t5xxl", textEncoder,
@@ -383,10 +459,12 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--video-frames", String.valueOf(frames),
                     "--fps", "8",
                     "--vae-tiling",
-                    "--diffusion-fa",
-                    "--vae-conv-direct",
-                    "--backend", "diffusion=vulkan0,te=cpu,vae=cpu",
-                    "--params-backend", "disk",
+                    "--flash-attn", "off",
+                    "--conv-direct", "off",
+                    "--backend", "diffusion=" + vulkanDevice + ",te=cpu,vae=cpu",
+                    "--params-backend", "diffusion=disk,te=disk,vae=disk",
+                    "--threads", "4",
+                    "--log-level", "verbose",
                     "-o", output.getAbsolutePath()
                 );
                 builder.directory(getContext().getFilesDir());
@@ -423,12 +501,16 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 }
                 outputReader.join(5000);
                 int exit = runningProcess.exitValue();
+                logDiagnostic("ENGINE EXIT=" + exit + ", " + memorySnapshot());
                 generationProcess = null;
                 if (exit != 0 || !output.isFile() || output.length() < 1024) {
                     throw new Exception("Le moteur s'est arrêté (code " + exit + "). " + tail.toString());
                 }
+                logDiagnostic("OUTPUT READY bytes=" + output.length());
                 notifyListeners("localGenerationComplete", json("bytes", output.length(), "filename", output.getName()));
             } catch (Exception e) {
+                logDiagnostic("GENERATION ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+                synchronized (tail) { if (tail.length() > 0) logDiagnostic("LAST ENGINE OUTPUT: " + tail); }
                 notifyListeners("localGenerationError", json("message", e.getMessage()));
             } finally {
                 generationProcess = null;
@@ -496,6 +578,25 @@ public class ViralFactoryLocalPlugin extends Plugin {
                 call.reject("Enregistrement impossible : " + e.getMessage());
             }
         });
+    }
+
+    @PluginMethod
+    public void getGenerationDiagnostics(PluginCall call) {
+        File file = diagnosticsFile();
+        if (!file.isFile()) {
+            call.resolve(json("text", "Aucun journal de génération n'est encore disponible."));
+            return;
+        }
+        try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
+            long length = input.length();
+            long start = Math.max(0, length - 24000);
+            input.seek(start);
+            byte[] bytes = new byte[(int) (length - start)];
+            input.readFully(bytes);
+            call.resolve(json("text", new String(bytes, java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            call.reject("Lecture du journal impossible : " + e.getMessage());
+        }
     }
 
     @PluginMethod
