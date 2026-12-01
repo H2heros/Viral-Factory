@@ -32,6 +32,7 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "ViralFactoryLocal")
@@ -402,7 +403,13 @@ public class ViralFactoryLocalPlugin extends Plugin {
                         notifyListeners("localGenerationLog", event);
                     }
                 }
-                int exit = generationProcess.waitFor();
+                boolean finished = generationProcess.waitFor(10, TimeUnit.MINUTES);
+                if (!finished) {
+                    generationProcess.destroy();
+                    if (!generationProcess.waitFor(5, TimeUnit.SECONDS)) generationProcess.destroyForcibly();
+                    throw new Exception("Le moteur n'a pas terminé après 10 minutes. La génération est arrêtée pour éviter un chargement infini et de faire chauffer inutilement le téléphone. Cela indique un blocage ou une incompatibilité du moteur avec l'appareil.");
+                }
+                int exit = generationProcess.exitValue();
                 generationProcess = null;
                 if (exit != 0 || !output.isFile() || output.length() < 1024) {
                     throw new Exception("Le moteur s'est arrêté (code " + exit + "). " + tail.toString());
