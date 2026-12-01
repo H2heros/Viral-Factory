@@ -438,17 +438,10 @@ public class ViralFactoryLocalPlugin extends Plugin {
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
                 if (!allModelsValid()) throw new Exception("Le contrôle SHA-256 des modèles a échoué. Les fichiers sont conservés ; aucun nouveau téléchargement n'a été lancé.");
-                // Verify that the native runtime can enumerate the actual phone's
-                // Vulkan devices before starting the memory-intensive video model.
-                String devices = listVulkanDevices();
+                // stable-diffusion.cpp at the pinned revision has no --list-devices
+                // CLI command. Use its documented Vulkan backend name and let the
+                // runtime report whether Vulkan is actually available on this device.
                 String vulkanDevice = "vulkan0";
-                for (String line : devices.split("\\r?\\n")) {
-                    String candidate = line.trim().split("[\\s\\t]+")[0].replace(":", "");
-                    if (candidate.toLowerCase(Locale.ROOT).matches("vulkan[0-9]+")) {
-                        vulkanDevice = candidate.toLowerCase(Locale.ROOT);
-                        break;
-                    }
-                }
                 logDiagnostic("START GENERATION " + memorySnapshot() + ", backend=" + vulkanDevice);
                 File models = modelDir();
                 String diffusion = new File(models, MODELS[0].name).getAbsolutePath();
@@ -471,12 +464,10 @@ public class ViralFactoryLocalPlugin extends Plugin {
                     "--video-frames", String.valueOf(frames),
                     "--fps", "8",
                     "--vae-tiling",
-                    "--flash-attn", "off",
-                    "--conv-direct", "off",
+                    "--verbose",
                     "--backend", "diffusion=" + vulkanDevice + ",te=cpu,vae=cpu",
                     "--params-backend", "diffusion=disk,te=disk,vae=disk",
                     "--threads", "4",
-                    "--log-level", "verbose",
                     "-o", output.getAbsolutePath()
                 );
                 builder.directory(getContext().getFilesDir());
